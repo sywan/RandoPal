@@ -1,13 +1,13 @@
 # RandoPal
 
-**公開網頁版：V0.68**。Chrome V0.68 套件（manifest 版本 `0.68.0`）已可建立；商店安裝版須另行上傳、送審並發布才能更新。
+**公開網頁版：V0.69**。Chrome V0.69 套件（manifest 版本 `0.69.0`）已可建立；商店安裝版須另行上傳、送審並發布才能更新。
 
 RandoPal 提供六個情境類別、15 種隨機玩法。可匯入 CSV、TXT、XLSX，保留每一列的多欄資料，並選擇結果顯示哪些欄位。介面支援繁體中文和英文，頂部用「繁中 / EN」切換。每種玩法可在選擇前預覽說明，進入後也能點 i 查看操作方式。
 
 ## 兩種使用方式
 
 - [公開網頁版](https://sywan.github.io/RandoPal/)：在電腦或手機的現代瀏覽器開啟。GitHub Pages 使用 `.github/workflows/pages.yml`，從 `main` 分支挑選網頁所需檔案發布。
-- [Chrome 擴充功能 V0.68 套件](release/v0.68/chrome/README.md)：從工具列開啟，也可用投影模式。[下載可上傳的 ZIP](release/v0.68/chrome/RandoPal-chrome-v0.68.zip)。舊 ZIP 保留作備份。
+- [Chrome 擴充功能 V0.69 套件](release/v0.69/chrome/README.md)：從工具列開啟，也可用投影模式。[下載可上傳的 ZIP](release/v0.69/chrome/RandoPal-chrome-v0.69.zip)。舊 ZIP 保留作備份。
 
 兩者各自把名單、進度與偏好保存在使用者目前的瀏覽器，不會自動跨裝置同步。CSV／XLSX 可用於轉移名單。擴充功能隱私政策：[繁中 / English](https://sywan.github.io/RandoPal/privacy-policy.html)。
 
@@ -15,7 +15,7 @@ RandoPal 提供六個情境類別、15 種隨機玩法。可匯入 CSV、TXT、X
 
 在專案資料夾執行 `npm start`，本機開啟 `http://localhost:4173/`。執行 `npm test` 檢查核心與翻譯；執行 `npm run build:guide` 更新 [發布指南](deployment-guide.html)。推送 `main` 分支後，GitHub Pages 會重新發布網頁版。`npm run package` 會檢查網頁與 Chrome manifest 的版號一致後建立新 ZIP；舊版套件保留在各自的 `release/` 目錄。
 
-程式入口為 `index.html`；畫面在 `styles.css` 和 `src/app.js`，隨機與匯入邏輯在 `src/core.js`、`src/xlsx.js`，翻譯在 `src/i18n.js`。擴充功能使用 `manifest.json` 與 `_locales/`。詳細的翻譯維護方式見 [I18N.md](I18N.md)。Chrome V0.68 套件可用 `npm run package` 重建；更新既有商店項目的步驟見[發布說明](release/v0.68/chrome/README.md)。
+程式入口為 `index.html`；畫面在 `styles.css` 和 `src/app.js`，隨機與匯入邏輯在 `src/core.js`、`src/xlsx.js`，翻譯在 `src/i18n.js`。擴充功能使用 `manifest.json` 與 `_locales/`。詳細的翻譯維護方式見 [I18N.md](I18N.md)。Chrome V0.69 套件可用 `npm run package` 重建；更新既有商店項目的步驟見[發布說明](release/v0.69/chrome/README.md)。
 
 V0.57 新增「小組配對」：小組名單與個人名單分開保存，支援指定每對幾組或總配對數、配對總覽與逐對揭曉，以及 CSV／Excel 匯入。每列代表一個現有小組；配對時保留整列資料，結果可選擇顯示欄位，CSV 匯出保留所有欄位。當小組數不能整除時，配對數會調整以避免單獨一組。Chrome V0.55 套件維持原樣。
 
@@ -42,3 +42,5 @@ V0.66 新增左右、前後、四鄰位、八鄰位與整列／整行交錯留�
 V0.67 統一座位圖用語：橫向的 row 稱「列」，直向的 column 稱「行」。建圖欄位分別標示直行數（左右）與橫列數（前後）；間距選單使用整列／整行交錯留空。新座位圖名稱也明列「幾列 × 幾行」。
 
 V0.68 的座位圖匯出更適合直接使用：格狀 CSV 只在已入座儲存格放姓名，空位留白，沒有座位編號或表頭；PNG 座位格也只顯示姓名。逐筆 CSV 仍保留座位編號，以便查詢個別安排。
+
+V0.69 修正座位匯出的可見回饋：尚未安排座位時提示先產生結果；送出下載後顯示檔名及可手動點擊的備用下載連結，避免格狀 CSV 匯出看似沒有反應。

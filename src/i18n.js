@@ -258,7 +258,7 @@ Object.assign(staticEnglish,{
   '參賽對象':'Entrants','先產生對戰表，再點選每場勝者。':'Generate a bracket, then select the winner of each match.','點擊下方按鈕產生對戰表':'Generate a bracket below','產生對戰表 →':'Generate bracket →','清除對戰表':'Clear bracket',
   '跳過停用座位，隨機安排入座。':'Skip blocked seats and randomly assign places.','開啟座位冒險 →':'Open Seat Shuffle →','產生單淘汰對戰表，逐輪選出勝者。':'Create a single elimination bracket and choose winners round by round.','開啟單淘汰擂台賽 →':'Open Bracket Builder →'
 });
-Object.assign(staticEnglish,{'整列交錯留空':'Keep alternating rows empty','整行交錯留空':'Keep alternating columns empty','匯出格式':'Export format','逐筆 CSV（含座位編號）':'List CSV (with seat IDs)','格狀 CSV':'Grid CSV','座位圖 PNG':'Seat map PNG','匯出座位表':'Export seat map'});
+Object.assign(staticEnglish,{'整列交錯留空':'Keep alternating rows empty','整行交錯留空':'Keep alternating columns empty','匯出格式':'Export format','逐筆 CSV（含座位編號）':'List CSV (with seat IDs)','格狀 CSV':'Grid CSV','座位圖 PNG':'Seat map PNG','匯出座位表':'Export seat map','若未自動下載，按這裡取得檔案':'If the download did not start, click here'});
 Object.assign(dynamicEnglish,{
   spaceCategory:'Spaces & contests',seatActivity:'Seat Shuffle',bracketActivity:'Bracket Builder',seatActivityHint:'Shuffle available seats',bracketActivityHint:'Build a single elimination bracket',seatTitle:'Find a new place',bracketTitle:'Watch the bracket take shape',
   seatHelp:'Set rows (front to back) and columns (left to right) to create a seat map, with the stage at the front. Choose a spacing rule: left/right, front/back, 4 neighbors (up/down/left/right), 8 neighbors (including diagonals), or alternate whole rows or columns. Tap seats to block or reopen them, then shuffle. Imported seat maps remain available. If the rule leaves too few seats, unseated people appear below. Export a list CSV with seat IDs, or a grid CSV and PNG map that show only names in occupied seats.',
@@ -283,8 +283,10 @@ Object.assign(dynamicChinese,{
   seatRuleHintrowGap:'每個已入座橫列的前後整列都留空。',seatRuleHintcolumnGap:'每個已入座直行的左右整行都留空。',
   seatMapTitle:'座位圖',seatSpacingLabel:'間距',seatExportSummary:'已入座：{assigned} 位 · 未入座：{unseated} 位',seatExportBlank:'尚未安排座位',seatPngError:'無法產生 PNG 座位圖。'
 });
+Object.assign(dynamicEnglish,{seatExportNeedResult:'Shuffle seats first, then export the result.',seatDownloadReady:'Download requested: {filename}. If it did not start, use the link below.'});
+Object.assign(dynamicChinese,{seatExportNeedResult:'請先隨機安排座位，再匯出結果。',seatDownloadReady:'已送出下載：{filename}。若未開始下載，請點下方連結。'});
 Object.assign(staticEnglish,{
-  'RandoPal 版本 V0.63':'RandoPal version V0.63','RandoPal 版本 V0.64':'RandoPal version V0.64','RandoPal 版本 V0.65':'RandoPal version V0.65','RandoPal 版本 V0.66':'RandoPal version V0.66','RandoPal 版本 V0.67':'RandoPal version V0.67','RandoPal 版本 V0.68':'RandoPal version V0.68','15 種玩法':'15 activities','資源名單':'Resource rosters',
+  'RandoPal 版本 V0.63':'RandoPal version V0.63','RandoPal 版本 V0.64':'RandoPal version V0.64','RandoPal 版本 V0.65':'RandoPal version V0.65','RandoPal 版本 V0.66':'RandoPal version V0.66','RandoPal 版本 V0.67':'RandoPal version V0.67','RandoPal 版本 V0.68':'RandoPal version V0.68','RandoPal 版本 V0.69':'RandoPal version V0.69','15 種玩法':'15 activities','資源名單':'Resource rosters',
   '兩邊名單等量、一對一配對。可手動或隨機加橫線；鎖定格子後，從上往下或從下往上追蹤。':'Match two equal rosters one to one. Add rungs manually or randomly, lock the ladder, then trace from top or bottom.',
   '需求方':'Participants','＋ 新增資源':'＋ Add resources','編輯資源':'Edit resources','選擇等量的需求方與資源，按「建立格子」開始。':'Choose equal numbers of participants and resources, then create the ladder.',
   '建立格子':'Create ladder','＋ 隨機加一條':'＋ Add one random rung','＋ 隨機加五條':'＋ Add five random rungs','↶ 撤銷上一條':'↶ Undo last rung',

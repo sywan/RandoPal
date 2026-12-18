@@ -2,7 +2,7 @@ import {randomInt,shuffle,parseNames,makeGroups,planTeamMatches,makeTeamMatches,
 import {initialState,loadState,saveState} from './storage.js';
 import {namesFromXlsx} from './xlsx.js';
 import {LADDER_MAX_LANES,makeLadderSession,toggleRung,addRandomRung,traceLadder,lockLadder} from './ladder.js';
-import {setLanguage,getLanguage,t,translateStatic,translateImportError,uiText} from './i18n.js?v=19';
+import {setLanguage,getLanguage,t,translateStatic,translateImportError,uiText} from './i18n.js?v=20';
 
 const $=id=>document.getElementById(id);
 const state={data:null,page:'playground',mode:'pick',display:'slot',orderDisplay:'list',groupDisplay:'grid',pairDisplay:'grid',reviewDisplay:'grid',roundsDisplay:'grid',roleTargetKind:'person',turnTargetKind:'person',bracketTargetKind:'team',ladderTargetKind:'person',orderRevealIndex:0,groupRevealIndex:0,pairRevealIndex:0,reviewRevealIndex:0,roundsRevealIndex:0,groupMethod:'count',pairMethod:'size',order:[],groups:[],pairings:[],taskDraws:[],rolesAssigned:[],previousRoles:[],reviewRounds:[],roundsResult:[],turnWinnerIndex:null,mixerPairs:[],twistIndices:[],bingoRows:[],bingoMarks:new Set(),running:false,editingNew:false,editorSelection:new Set([0]),editorColumnsSignature:'',editorSingleColumnName:'姓名',importTable:null,lastWinner:null};
@@ -13,6 +13,7 @@ const progressFields=['display','orderDisplay','groupDisplay','pairDisplay','rev
 const progressControls=['excludePicked','groupNumber','pairNumber','taskNoRepeat','reviewRounds','roundsSize','roundsCount','bingoSize','seatRule'];
 let toastTimer;
 let audioContext;
+let seatDownloadUrl=null,seatDownloadSession=null;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const idlePal=reducedMotion?'icons/guga-pal-hd.png':'icons/guga-pal-web-v056.webp?v=2';
 function tone(frequency,duration=.07,delay=0,volume=.035){
@@ -507,11 +508,12 @@ function createSeatGrid(){
 }
 function renderSeatBoard(){
   const seats=rosterForKind('seat'),people=rosterForKind('person'),session=seatSession(people,seats),board=$('seatBoard'),open=seats.rows.filter((_,i)=>seatOpen(seats,i)).length,rule=$('seatRule').value,columns=seats.layoutColumns||4;
+  if(seatDownloadUrl&&session!==seatDownloadSession)clearSeatDownload();
   board.style.setProperty('--seat-columns',columns);setText('seatFront',t('seatFront'));setText('seatRuleHint',t('seatRuleHint'+rule));const occupant=new Map((session?.assignments||[]).map(pair=>[pair.seat,pair.person]));
   const reserved=new Set();if(rule!=='none')for(const index of occupant.keys())for(const neighbor of seatNeighborIndices(index,columns,seats.rows.length,rule))if(!occupant.has(neighbor))reserved.add(neighbor);
   board.replaceChildren(...seats.rows.map((row,i)=>{const available=seatOpen(seats,i),held=available&&reserved.has(i),cell=document.createElement('button');cell.type='button';cell.className='seat-cell'+(available?'':' blocked')+(held?' spacing-reserved':'');cell.setAttribute('aria-pressed',String(!available));cell.setAttribute('aria-label',t('seatToggle',{seat:label(row,seats),status:t(available?(held?'seatReserved':'seatOpen'):'seatClosed')}));const name=document.createElement('b');name.textContent=label(row,seats);const status=document.createElement('small');status.textContent=t(available?(held?'seatReserved':'seatOpen'):'seatClosed');cell.append(name,status);if(occupant.has(i)){const who=document.createElement('strong');who.textContent=label(people.rows[occupant.get(i)],people);cell.append(who)}cell.addEventListener('click',()=>{seatOverrides(seats)[i]=!available;clearSeatSessions(seats.id);persist();renderSeatBoard();renderContext();renderStats()});return cell}));
   const unseated=(session?.unseated||[]).map(i=>label(people.rows[i],people));$('seatUnseated').replaceChildren(...(unseated.length?[(()=>{const heading=document.createElement('b');heading.textContent=t('seatUnseated',{count:unseated.length});return heading})(),...unseated.map(name=>{const item=document.createElement('span');item.textContent=name;return item})]:session?[(()=>{const item=document.createElement('span');item.textContent=t('seatEveryone');return item})()]:[]));
-  setText('seatHint',t('seatHint',{open,people:people.rows.length})+(session&&rule!=='none'?' '+t('seatSpacingResult',{assigned:session.assignments.length,capacity:session.capacity}):''));$('copySeat').disabled=!session?.assignments?.length;$('exportSeat').disabled=$('seatExportFormat').value==='list'&&!session?.assignments?.length;
+  setText('seatHint',t('seatHint',{open,people:people.rows.length})+(session&&rule!=='none'?' '+t('seatSpacingResult',{assigned:session.assignments.length,capacity:session.capacity}):''));$('copySeat').disabled=!session?.assignments?.length;$('exportSeat').disabled=false;
 }
 function generateSeats(){
   const seats=rosterForKind('seat'),people=rosterForKind('person'),open=seats.rows.flatMap((_,i)=>seatOpen(seats,i)?[i]:[]);if(!people.rows.length||!open.length){notify(t('seatNeed'));return}
@@ -584,10 +586,27 @@ function revealLadder(start){const session=ladderFor();if(!session?.locked)retur
 function createLadder(){if(!ladderReady()){notify(ladderHint());return}state.data.ladderSessions[ladderKey()]=makeLadderSession(rosterForKind(state.ladderTargetKind).rows.length);persist();renderLadder();renderContext();palSays(t('ladderPal'))}
 function randomLadderRungs(amount){const session=ladderFor();if(!session||session.locked)return;let added=0;for(let i=0;i<amount;i++){const next=addRandomRung(session.rungs,session.count,session.levels);if(next===session.rungs)break;session.rungs=next;added++}if(!added){notify(t('ladderFull'));return}persist();shuffleSound();renderLadder();renderContext()}
 function lockCurrentLadder(){const session=ladderFor();if(!session||session.locked||!session.rungs.length)return;state.data.ladderSessions[ladderKey()]=lockLadder(session);persist();tone(587,.1);renderLadder();renderContext();palSays(t('ladderLockedPal'))}
-function downloadCsv(filename,columns,rows){
+function triggerDownload(url,filename,revoke=true){
+  const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();
+  if(revoke)setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function clearSeatDownload(){
+  if(seatDownloadUrl)URL.revokeObjectURL(seatDownloadUrl);
+  seatDownloadUrl=null;seatDownloadSession=null;
+  const link=$('seatDownloadLink');link.hidden=true;link.removeAttribute('href');
+}
+function offerSeatDownload(url,filename,session){
+  clearSeatDownload();seatDownloadUrl=url;seatDownloadSession=session;
+  const link=$('seatDownloadLink');link.href=url;link.download=filename;link.hidden=false;
+  notify(t('seatDownloadReady',{filename}));
+  triggerDownload(url,filename,false);
+}
+function downloadCsv(filename,columns,rows,seatSessionForDownload=null){
   const safe=value=>{let text=String(value??'');if(/^[=+@-]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"'};
   const csv='\uFEFF'+[...(columns?[columns]:[]),...rows].map(row=>row.map(safe).join(',')).join('\r\n');
-  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  if(seatSessionForDownload)offerSeatDownload(url,filename,seatSessionForDownload);
+  else triggerDownload(url,filename);
 }
 function seatMapRows(){
   const people=rosterForKind('person'),seats=rosterForKind('seat'),session=seatSession(people,seats);
@@ -611,7 +630,7 @@ function exportSeatPng(){
     ctx.fillStyle=open?(gapSeat?'#ecf6fc':'#ffffff'):'#e4eaf0';ctx.strokeStyle=open?(gapSeat?'#c9dfef':'#aebdca'):'#b8ddf5';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x,y,cellWidth,cellHeight,11);ctx.fill();ctx.stroke();
     if(person){ctx.fillStyle='#174e7e';ctx.font='bold 18px system-ui, sans-serif';const lines=wrapText(label(person,people),cellWidth-22);ctx.fillText(lines[0],x+11,y+48);if(lines[1])ctx.fillText(lines.length>2?clipText(lines.slice(1).join(''),cellWidth-22):lines[1],x+11,y+75)}
   });
-  canvas.toBlob(blob=>{if(!blob){notify(t('seatPngError'));return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`${seats.name}-${t('seatFile')}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)},'image/png');
+  canvas.toBlob(blob=>{if(!blob){notify(t('seatPngError'));return}offerSeatDownload(URL.createObjectURL(blob),`${seats.name}-${t('seatFile')}.png`,session)},'image/png');
 }
 async function copy(text){try{await navigator.clipboard.writeText(text);notify(t('copySuccess'))}catch{notify(t('copyError'))}}
 function editorData(){
@@ -789,9 +808,10 @@ function bind(){
   $('exportRounds').addEventListener('click',()=>{const r=rosterForKind('person');downloadCsv(`${r.name}-${t('roundsFile')}.csv`,[t('reviewRoundColumn'),t('rotationTableColumn'),...r.columns],rotationFor(r).mixer.flatMap((round,i)=>round.flatMap((group,j)=>group.map(person=>[i+1,j+1,...r.rows[person]]))))});
   $('exportTurn').addEventListener('click',()=>{const r=rosterForKind(state.turnTargetKind),counts=Array(r.rows.length).fill(0);downloadCsv(`${r.name}-${t('turnFile')}.csv`,[t('orderColumn'),...r.columns,t('turnCountColumn')],rotationFor(r).turns.map((person,i)=>[i+1,...r.rows[person],++counts[person]]))});
   $('exportSeat').addEventListener('click',()=>{const people=rosterForKind('person'),seats=rosterForKind('seat'),session=seatSession(people,seats),format=$('seatExportFormat').value;
+    if(!session?.assignments?.length){notify(t('seatExportNeedResult'));return}
     if(format==='png'){exportSeatPng();return}
-    if(format==='grid'){downloadCsv(`${seats.name}-${t('seatFile')}-grid.csv`,null,seatMapRows());return}
-    downloadCsv(`${people.name}-${t('seatFile')}.csv`,[...seats.columns.map(c=>`${t('seatColumn')} · ${c}`),...people.columns.map(c=>`${t('personColumn')} · ${c}`)],(session?.assignments||[]).map(pair=>[...seats.rows[pair.seat],...people.rows[pair.person]]))});
+    if(format==='grid'){downloadCsv(`${seats.name}-${t('seatFile')}-grid.csv`,null,seatMapRows(),session);return}
+    downloadCsv(`${people.name}-${t('seatFile')}.csv`,[...seats.columns.map(c=>`${t('seatColumn')} · ${c}`),...people.columns.map(c=>`${t('personColumn')} · ${c}`)],session.assignments.map(pair=>[...seats.rows[pair.seat],...people.rows[pair.person]]),session)});
   $('exportBracket').addEventListener('click',()=>{const r=rosterForKind(state.bracketTargetKind);downloadCsv(`${r.name}-${t('bracketFile')}.csv`,[t('reviewRoundColumn'),t('bracketMatchColumn'),t('bracketSideColumn'),...r.columns,t('bracketWonColumn')],bracketFor(r).flatMap((round,i)=>round.flatMap((match,j)=>[match.a,match.b].flatMap((entrant,k)=>entrant===null?[]:[[i+1,j+1,k+1,...r.rows[entrant],match.winner===null?'':match.winner===entrant?t('yes'):t('no')]]))))});
   $('exportLadder').addEventListener('click',()=>{const target=rosterForKind(state.ladderTargetKind),resources=rosterForKind('resource');downloadCsv(`${target.name}-${t('ladderFile')}.csv`,[...target.columns.map(column=>`${t('ladderDemandColumn')} · ${column}`),...resources.columns.map(column=>`${t('ladderResourceColumn')} · ${column}`)],ladderMatchRows().map(item=>[...item.target,...item.resource]))});
   $('openTab').addEventListener('click',openTab);$('homeLink').addEventListener('click',()=>showPage('playground'));
