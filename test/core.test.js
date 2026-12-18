@@ -116,6 +116,7 @@ test('grouping key extracts one-based character ranges and seats different keys 
   assert.equal(result.assignments.length,4);
   const bySeat=new Map(result.assignments.map(({person,seat})=>[seat,keys[person]]));
   for(const [seat,key] of bySeat)for(const neighbor of seatNeighborIndices(seat,2,4,'four'))assert.notEqual(bySeat.get(neighbor),key);
+  assert.equal(assignSeatsByKey([...Array(40).fill('A'),...Array(40).fill('B')],Array.from({length:80},(_,index)=>index),10,80,'four').assignments.length,80);
   const overflow=assignSeatsByKey(['A','A','A','A'],[0,1,2,3],2,4,'four');
   assert.equal(overflow.assignments.length+overflow.unseated.length,4);
   for(const {seat} of overflow.assignments)for(const neighbor of seatNeighborIndices(seat,2,4,'four'))assert.ok(!overflow.assignments.some(item=>item.seat===neighbor));
