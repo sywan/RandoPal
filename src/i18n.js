@@ -64,7 +64,7 @@ export const staticEnglish={
   '例如：\n王小明\n陳小華\n林小美':'For example:\nAlex\nSam\nTaylor'
 };
 Object.assign(staticEnglish,{
-  '名單管理':'Roster management',
+  '名單管理':'Roster management','座位設定':'Seat settings',
   '選擇玩法':'Choose an activity','依情境找玩法':'Browse by moment','7 種玩法':'7 activities','玩法分類':'Activity categories','分類中的玩法':'Activities in category',
   '任務盲盒':'Challenge Draw','角色輪盤':'Role Shuffle','互評巡迴':'Review Circuit',
   '從任務卡庫抽出下一個挑戰。每列是一張卡；可匯入題目、提示、難度等欄位。':'Draw the next challenge from a task deck. Each row is a card; import prompts, hints, difficulty, and more.',
@@ -297,7 +297,7 @@ Object.assign(dynamicChinese,{
   playPeopleRoster:'個人名單',playTeamRoster:'小組名單',playTaskRoster:'卡片名單',manageRosterTitle:'到名單工作室管理',groupKeyOff:'分群鍵未啟用。',groupKeyInvalid:'請輸入從 1 開始的有效起點與終點。',groupKeyPreview:'{groups} 種鍵值 · {missing} 筆缺少鍵值 · {examples}',groupKeySaveInvalid:'每一列都需要在指定位置有鍵值；請檢查欄位與字元範圍。',seatKeySetup:'若要依鍵值避開鄰座，請編輯這份個人名單，為每一列啟用分群鍵。',seatKeyReady:'分群鍵：{column} 第 {start}–{end} 字，共 {groups} 種鍵值。若希望座位不留空，請將座位間距設為「不限制」。',seatKeyResult:'鍵值規則本次安排 {assigned} 位；{unseated} 位未入座。'
 });
 Object.assign(staticEnglish,{
-  'RandoPal 版本 V0.63':'RandoPal version V0.63','RandoPal 版本 V0.64':'RandoPal version V0.64','RandoPal 版本 V0.65':'RandoPal version V0.65','RandoPal 版本 V0.66':'RandoPal version V0.66','RandoPal 版本 V0.67':'RandoPal version V0.67','RandoPal 版本 V0.68':'RandoPal version V0.68','RandoPal 版本 V0.69':'RandoPal version V0.69','RandoPal 版本 V0.70':'RandoPal version V0.70','15 種玩法':'15 activities','資源名單':'Resource rosters',
+  'RandoPal 版本 V0.63':'RandoPal version V0.63','RandoPal 版本 V0.64':'RandoPal version V0.64','RandoPal 版本 V0.65':'RandoPal version V0.65','RandoPal 版本 V0.66':'RandoPal version V0.66','RandoPal 版本 V0.67':'RandoPal version V0.67','RandoPal 版本 V0.68':'RandoPal version V0.68','RandoPal 版本 V0.69':'RandoPal version V0.69','RandoPal 版本 V0.70':'RandoPal version V0.70','RandoPal 版本 V0.71':'RandoPal version V0.71','15 種玩法':'15 activities','資源名單':'Resource rosters',
   '兩邊名單等量、一對一配對。可手動或隨機加橫線；鎖定格子後，從上往下或從下往上追蹤。':'Match two equal rosters one to one. Add rungs manually or randomly, lock the ladder, then trace from top or bottom.',
   '需求方':'Participants','＋ 新增資源':'＋ Add resources','編輯資源':'Edit resources','選擇等量的需求方與資源，按「建立格子」開始。':'Choose equal numbers of participants and resources, then create the ladder.',
   '建立格子':'Create ladder','＋ 隨機加一條':'＋ Add one random rung','＋ 隨機加五條':'＋ Add five random rungs','↶ 撤銷上一條':'↶ Undo last rung',

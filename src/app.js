@@ -2,7 +2,7 @@ import {randomInt,shuffle,parseNames,makeGroups,planTeamMatches,makeTeamMatches,
 import {initialState,loadState,saveState} from './storage.js';
 import {namesFromXlsx} from './xlsx.js';
 import {LADDER_MAX_LANES,makeLadderSession,toggleRung,addRandomRung,traceLadder,lockLadder} from './ladder.js';
-import {setLanguage,getLanguage,t,translateStatic,translateImportError,uiText} from './i18n.js?v=22';
+import {setLanguage,getLanguage,t,translateStatic,translateImportError,uiText} from './i18n.js?v=23';
 
 const $=id=>document.getElementById(id);
 const state={data:null,page:'playground',mode:'pick',display:'slot',orderDisplay:'list',groupDisplay:'grid',pairDisplay:'grid',reviewDisplay:'grid',roundsDisplay:'grid',roleTargetKind:'person',turnTargetKind:'person',bracketTargetKind:'team',ladderTargetKind:'person',orderRevealIndex:0,groupRevealIndex:0,pairRevealIndex:0,reviewRevealIndex:0,roundsRevealIndex:0,groupMethod:'count',pairMethod:'size',order:[],groups:[],pairings:[],taskDraws:[],rolesAssigned:[],previousRoles:[],reviewRounds:[],roundsResult:[],turnWinnerIndex:null,mixerPairs:[],twistIndices:[],bingoRows:[],bingoMarks:new Set(),running:false,editingNew:false,editorSelection:new Set([0]),editorColumnsSignature:'',editorSingleColumnName:'姓名',importTable:null,lastWinner:null};
@@ -196,6 +196,9 @@ function renderContext(){
 }
 function renderRosterChoices(){
   const selected=roster();
+  const control=$('playRosterControl');
+  if(state.mode==='seat')$('seatSettingsBody').prepend(control);
+  else $('cardTop').insertBefore(control,$('cardTop').querySelector('.card-top-actions'));
   $('playRosterControl').hidden=['mixer','twist','bingo'].includes(state.mode);
   setText('playRosterLabel',t(({person:'playPeopleRoster',team:'playTeamRoster',task:'playTaskRoster'})[currentKind()]||'playPeopleRoster'));
   $('rosterSelect').replaceChildren(...state.data.rosters.filter(r=>r.kind===currentKind()).map(r=>{const o=document.createElement('option');o.value=r.id;o.textContent=rosterName(r);return o}));
@@ -284,7 +287,7 @@ function clearResults(){
   for(const id of ['copyOrder','copyGroup','copyPair','copyTask','copyRole','copyReview','copyMixer','copyTwist','copyRounds','copyTurn','exportOrder','exportGroup','exportPair','exportTask','exportRole','exportReview','exportMixer','exportTwist','exportBingo','exportRounds','exportTurn','printBingo'])$(id).disabled=true;
   renderContext();
 }
-function setMode(mode){if(state.mode==='task'&&mode!=='task')state.data.selectedNormalTaskId=state.data.selectedTaskId;state.mode=mode;const slot=creativeSlot(mode);if(slot)state.data.selectedTaskId=creativeDeck(slot).id;else if(mode==='task')state.data.selectedTaskId=state.data.selectedNormalTaskId;document.body.classList.toggle('stage-pick',mode==='pick');for(const key of Object.keys(activityMeta))$(key+'Panel').classList.toggle('hidden',key!==mode);setText('cardKicker',activityMeta[mode][3]);setText('cardTitle',t(activityMeta[mode][4]));setText('activityHelpTitle',t(activityMeta[mode][1]));setText('activityHelpText',t(`${mode}Help`));$('activityHelpPanel').hidden=true;$('activityHelpBtn').setAttribute('aria-expanded','false');$('activityHelpBtn').setAttribute('aria-label',t('showActivityHelp',{name:t(activityMeta[mode][1])}));renderActivityBrowser();renderRosterChoices();renderStats();renderRosterStudio();renderContext()}
+function setMode(mode){if(state.mode==='task'&&mode!=='task')state.data.selectedNormalTaskId=state.data.selectedTaskId;state.mode=mode;const slot=creativeSlot(mode);if(slot)state.data.selectedTaskId=creativeDeck(slot).id;else if(mode==='task')state.data.selectedTaskId=state.data.selectedNormalTaskId;document.body.classList.toggle('stage-pick',mode==='pick');document.body.classList.toggle('seat-active',mode==='seat');for(const key of Object.keys(activityMeta))$(key+'Panel').classList.toggle('hidden',key!==mode);setText('cardKicker',activityMeta[mode][3]);setText('cardTitle',t(activityMeta[mode][4]));setText('activityHelpTitle',t(activityMeta[mode][1]));setText('activityHelpText',t(`${mode}Help`));$('activityHelpPanel').hidden=true;$('activityHelpBtn').setAttribute('aria-expanded','false');$('activityHelpBtn').setAttribute('aria-label',t('showActivityHelp',{name:t(activityMeta[mode][1])}));renderActivityBrowser();renderRosterChoices();renderStats();renderRosterStudio();renderContext()}
 function setDisplay(display){if(state.running)return;state.display=display;document.querySelectorAll('[data-display]').forEach(b=>b.classList.toggle('selected',b.dataset.display===display));$('slotStage').classList.toggle('hidden',display!=='slot');$('wheelStage').classList.toggle('hidden',display!=='wheel');$('cardStage').classList.toggle('hidden',display!=='cards');drawWheel()}
 function setOrderDisplay(display){state.orderDisplay=display;document.querySelectorAll('[data-order-display]').forEach(b=>b.classList.toggle('selected',b.dataset.orderDisplay===display));$('orderResult').classList.toggle('hidden',display!=='list');$('orderReveal').classList.toggle('hidden',display!=='reveal');renderOrderReveal();renderContext()}
 function setGroupDisplay(display){state.groupDisplay=display;document.querySelectorAll('[data-group-display]').forEach(b=>b.classList.toggle('selected',b.dataset.groupDisplay===display));$('groupResult').classList.toggle('hidden',display!=='grid');$('groupReveal').classList.toggle('hidden',display!=='reveal');renderGroupReveal();renderContext()}
@@ -513,6 +516,8 @@ function renderSeatBoard(){
   const keyConfig=people.groupKey,keyValues=people.rows.map(row=>extractGroupKey(row,keyConfig)),keyReady=Boolean(keyConfig?.enabled&&keyValues.length&&keyValues.every(Boolean));
   $('seatKeyRule').disabled=!keyReady;if(!keyReady&&$('seatKeyRule').value!=='none')$('seatKeyRule').value='none';
   const session=seatSession(people,seats);
+  if(!state.seatSettingsInitialized){$('seatSettings').open=!session;state.seatSettingsInitialized=true}
+  setText('seatSettingsSummary',[rosterName(people),`${seats.layoutRows||Math.ceil(seats.rows.length/columns)} × ${columns}`, $('seatRule').selectedOptions[0]?.textContent, $('seatKeyRule').value==='none'?'':$('seatKeyRule').selectedOptions[0]?.textContent].filter(Boolean).join(' · '));
   setText('seatKeyHint',keyReady?t('seatKeyReady',{column:columnName(people.columns[keyConfig.column],people),start:keyConfig.start,end:keyConfig.end,groups:new Set(keyValues).size}):t('seatKeySetup'));
   if(seatDownloadUrl&&session!==seatDownloadSession)clearSeatDownload();
   board.style.setProperty('--seat-columns',columns);setText('seatFront',t('seatFront'));setText('seatRuleHint',t('seatRuleHint'+rule));const occupant=new Map((session?.assignments||[]).map(pair=>[pair.seat,pair.person]));
@@ -528,6 +533,7 @@ function generateSeats(){
   if(keyRule!=='none'&&(!people.groupKey?.enabled||keys.some(key=>!key))){notify(t('seatKeySetup'));return}
   const result=keyRule==='none'?assignSeats(people.rows.length,candidates):assignSeatsByKey(keys,candidates,seats.layoutColumns||4,seats.rows.length,keyRule);
   saveSeatSession({...result,rule,keyRule,capacity:candidates.length});persist();shuffleSound();renderSeatBoard();renderContext();palSays(t('seatPal'));
+  $('seatSettings').open=false;
 }
 function chooseBracketWinner(roundIndex,matchIndex,winner){
   const r=rosterForKind(state.bracketTargetKind),rounds=bracketFor(r),match=rounds[roundIndex]?.[matchIndex];
