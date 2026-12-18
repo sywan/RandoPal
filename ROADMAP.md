@@ -2,9 +2,9 @@
 
 ## 目前已完成 / Available now
 
-網頁版 V0.67 有 15 種玩法，依使用情境分為六類。可在選擇前預覽玩法說明，進入後也可點 i 再看。Chrome V0.67 套件已備妥；商店版須另行上傳、送審與發布。
+網頁版 V0.68 有 15 種玩法，依使用情境分為六類。可在選擇前預覽玩法說明，進入後也可點 i 再看。Chrome V0.68 套件已備妥；商店版須另行上傳、送審與發布。
 
-The V0.67 web app has 15 activities in six categories. You can preview instructions before selecting a game or open them again from its panel. The Chrome V0.67 package still requires a separate Store upload, review, and publication.
+The V0.68 web app has 15 activities in six categories. You can preview instructions before selecting a game or open them again from its panel. The Chrome V0.68 package still requires a separate Store upload, review, and publication.
 
 | 分類 / Category | 玩法 / Activities |
 | --- | --- |
@@ -42,3 +42,7 @@ V0.66 Seat Shuffle adds adjacent, four-neighbor, eight-neighbor, alternating-row
 V0.67 統一座位圖的列／行方向：列為橫向 row，行為直向 column；建圖、間距選單與座位圖名稱採同一套用語。
 
 V0.67 standardizes seat map terms: row is horizontal (列), column is vertical (行), across setup controls, spacing options, and generated map names.
+
+V0.68 格狀 CSV 移除表頭、座位編號與狀態字樣，只輸出對應座位的姓名或空白；PNG 座位格同樣只顯示姓名，空位由底色區分。逐筆 CSV 保留座位編號。
+
+V0.68 grid CSV contains only occupant names or blank cells in seating order. The PNG map shows names without seat IDs or status text. The list CSV retains seat IDs.

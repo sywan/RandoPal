@@ -153,17 +153,13 @@ export function assignSeats(personCount,availableIndices){
   const people=shuffle(Array.from({length:personCount},(_,i)=>i)),seats=shuffle(availableIndices);
   return {assignments:people.slice(0,seats.length).map((person,i)=>({person,seat:seats[i]})),unseated:people.slice(seats.length)};
 }
-export function seatGridRows(seats,columns,assignments,people,seatIsOpen,seatLabel,personLabel,blockedLabel,reservedLabel,rule='none'){
+export function seatGridRows(seats,columns,assignments,people,personLabel){
   const occupied=new Map(assignments.map(({seat,person})=>[seat,person]));
-  const reserved=new Set();
-  for(const index of occupied.keys())for(const neighbor of seatNeighborIndices(index,columns,seats.length,rule))if(!occupied.has(neighbor))reserved.add(neighbor);
   const rows=[];
   for(let start=0;start<seats.length;start+=columns){
-    rows.push(seats.slice(start,start+columns).map((seat,offset)=>{
-      const index=start+offset,name=seatLabel(seat);
-      if(!seatIsOpen(index))return `${name} · ${blockedLabel}`;
-      if(occupied.has(index))return `${name} · ${personLabel(people[occupied.get(index)])}`;
-      return reserved.has(index)?`${name} · ${reservedLabel}`:name;
+    rows.push(Array.from({length:columns},(_,offset)=>{
+      const person=start+offset<seats.length?occupied.get(start+offset):undefined;
+      return person===undefined?'':personLabel(people[person]);
     }));
   }
   return rows;

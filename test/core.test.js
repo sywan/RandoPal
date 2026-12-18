@@ -103,9 +103,9 @@ test('seat spacing rules keep neighboring seats empty and report overflow',()=>{
   const blocked=chooseSeparatedSeats([0,1,2,3,5,6,7,8],3,9,'eight');
   assert.ok(!blocked.includes(4));
 });
-test('seat grid CSV keeps physical rows, blocked seats, spacing gaps, and names',()=>{
-  const grid=seatGridRows([['A1'],['A2'],['B1'],['B2']],2,[{seat:0,person:0}],[['李同學']],i=>i!==3,row=>row[0],row=>row[0],'停用','間距留空','horizontal');
-  assert.deepEqual(grid,[['A1 · 李同學','A2 · 間距留空'],['B1','B2 · 停用']]);
+test('seat grid CSV keeps each person in the physical cell without seat metadata',()=>{
+  const grid=seatGridRows([['A1'],['A2'],['B1'],['B2'],['C1']],2,[{seat:0,person:0},{seat:3,person:1}],[['李同學'],['王同學']],row=>row[0]);
+  assert.deepEqual(grid,[['李同學',''],['','王同學'],['','']]);
 });
 test('bracket prebuilds every round and advances winners as soon as each match ends',()=>{
   const rounds=startBracket(5);

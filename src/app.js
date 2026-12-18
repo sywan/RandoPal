@@ -2,7 +2,7 @@ import {randomInt,shuffle,parseNames,makeGroups,planTeamMatches,makeTeamMatches,
 import {initialState,loadState,saveState} from './storage.js';
 import {namesFromXlsx} from './xlsx.js';
 import {LADDER_MAX_LANES,makeLadderSession,toggleRung,addRandomRung,traceLadder,lockLadder} from './ladder.js';
-import {setLanguage,getLanguage,t,translateStatic,translateImportError,uiText} from './i18n.js?v=18';
+import {setLanguage,getLanguage,t,translateStatic,translateImportError,uiText} from './i18n.js?v=19';
 
 const $=id=>document.getElementById(id);
 const state={data:null,page:'playground',mode:'pick',display:'slot',orderDisplay:'list',groupDisplay:'grid',pairDisplay:'grid',reviewDisplay:'grid',roundsDisplay:'grid',roleTargetKind:'person',turnTargetKind:'person',bracketTargetKind:'team',ladderTargetKind:'person',orderRevealIndex:0,groupRevealIndex:0,pairRevealIndex:0,reviewRevealIndex:0,roundsRevealIndex:0,groupMethod:'count',pairMethod:'size',order:[],groups:[],pairings:[],taskDraws:[],rolesAssigned:[],previousRoles:[],reviewRounds:[],roundsResult:[],turnWinnerIndex:null,mixerPairs:[],twistIndices:[],bingoRows:[],bingoMarks:new Set(),running:false,editingNew:false,editorSelection:new Set([0]),editorColumnsSignature:'',editorSingleColumnName:'姓名',importTable:null,lastWinner:null};
@@ -586,35 +586,31 @@ function randomLadderRungs(amount){const session=ladderFor();if(!session||sessio
 function lockCurrentLadder(){const session=ladderFor();if(!session||session.locked||!session.rungs.length)return;state.data.ladderSessions[ladderKey()]=lockLadder(session);persist();tone(587,.1);renderLadder();renderContext();palSays(t('ladderLockedPal'))}
 function downloadCsv(filename,columns,rows){
   const safe=value=>{let text=String(value??'');if(/^[=+@-]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"'};
-  const csv='\uFEFF'+[columns,...rows].map(row=>row.map(safe).join(',')).join('\r\n');
+  const csv='\uFEFF'+[...(columns?[columns]:[]),...rows].map(row=>row.map(safe).join(',')).join('\r\n');
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function seatMapRows(){
   const people=rosterForKind('person'),seats=rosterForKind('seat'),session=seatSession(people,seats);
-  return seatGridRows(seats.rows,seats.layoutColumns||4,session?.assignments||[],people.rows,index=>seatOpen(seats,index),row=>label(row,seats),row=>label(row,people),t('seatClosed'),t('seatReserved'),$('seatRule').value);
+  return seatGridRows(seats.rows,seats.layoutColumns||4,session?.assignments||[],people.rows,row=>label(row,people));
 }
 function exportSeatPng(){
-  const seats=rosterForKind('seat'),people=rosterForKind('person'),session=seatSession(people,seats),columns=seats.layoutColumns||4,rows=seatMapRows(),cellWidth=190,cellHeight=104,gap=10,margin=32;
-  const width=Math.max(530,margin*2+columns*cellWidth+(columns-1)*gap),height=177+rows.length*(cellHeight+gap)+54;
+  const seats=rosterForKind('seat'),people=rosterForKind('person'),session=seatSession(people,seats),columns=seats.layoutColumns||4,rowCount=Math.ceil(seats.rows.length/columns),cellWidth=190,cellHeight=104,gap=10,margin=32;
+  const width=Math.max(530,margin*2+columns*cellWidth+(columns-1)*gap),height=171+rowCount*(cellHeight+gap)+26;
   const scale=Math.min(2,4000/width),canvas=document.createElement('canvas');canvas.width=Math.ceil(width*scale);canvas.height=Math.ceil(height*scale);
   const ctx=canvas.getContext('2d');if(!ctx){notify(t('seatPngError'));return}ctx.scale(scale,scale);
   ctx.fillStyle='#f5fbff';ctx.fillRect(0,0,width,height);
   ctx.fillStyle='#194b77';ctx.font='bold 28px system-ui, sans-serif';ctx.fillText(t('seatMapTitle'),margin,47);
-  ctx.fillStyle='#547b9e';ctx.font='17px system-ui, sans-serif';ctx.fillText(`${seats.name} · ${t('seatSpacingLabel')}: ${$('seatRule').selectedOptions[0].textContent}`,margin,78);
   const stageWidth=Math.min(width-margin*2,320),stageX=(width-stageWidth)/2;
-  ctx.fillStyle='#c7e8fc';ctx.beginPath();ctx.roundRect(stageX,99,stageWidth,48,12);ctx.fill();ctx.strokeStyle='#8dc6e9';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#225f8f';ctx.font='bold 20px system-ui, sans-serif';ctx.textAlign='center';ctx.fillText(t('seatFront'),width/2,130);ctx.textAlign='left';
+  ctx.fillStyle='#c7e8fc';ctx.beginPath();ctx.roundRect(stageX,74,stageWidth,48,12);ctx.fill();ctx.strokeStyle='#8dc6e9';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#225f8f';ctx.font='bold 20px system-ui, sans-serif';ctx.textAlign='center';ctx.fillText(t('seatFront'),width/2,105);ctx.textAlign='left';
   const occupied=new Map((session?.assignments||[]).map(({seat,person})=>[seat,person])),reserved=new Set();
   for(const index of occupied.keys())for(const nearby of seatNeighborIndices(index,columns,seats.rows.length,$('seatRule').value))if(!occupied.has(nearby))reserved.add(nearby);
   const clipText=(value,maxWidth)=>{const chars=Array.from(String(value));while(chars.length&&ctx.measureText(chars.join('')).width>maxWidth)chars.pop();return chars.length<Array.from(String(value)).length?chars.join('')+'…':chars.join('')};
   const wrapText=(value,maxWidth)=>{const chars=Array.from(String(value)),lines=[''];for(const char of chars){const current=lines.length-1;if(ctx.measureText(lines[current]+char).width>maxWidth&&lines[current])lines.push('');lines[lines.length-1]+=char}return lines};
-  seats.rows.forEach((seat,index)=>{
-    const row=Math.floor(index/columns),column=index%columns,x=margin+column*(cellWidth+gap),y=163+row*(cellHeight+gap),open=seatOpen(seats,index),gapSeat=open&&reserved.has(index),person=occupied.has(index)?people.rows[occupied.get(index)]:null;
+  seats.rows.forEach((_,index)=>{
+    const row=Math.floor(index/columns),column=index%columns,x=margin+column*(cellWidth+gap),y=138+row*(cellHeight+gap),open=seatOpen(seats,index),gapSeat=open&&reserved.has(index),person=occupied.has(index)?people.rows[occupied.get(index)]:null;
     ctx.fillStyle=open?(gapSeat?'#ecf6fc':'#ffffff'):'#e4eaf0';ctx.strokeStyle=open?(gapSeat?'#c9dfef':'#aebdca'):'#b8ddf5';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x,y,cellWidth,cellHeight,11);ctx.fill();ctx.stroke();
-    ctx.fillStyle=open?'#276b9e':'#7d8fa0';ctx.font='bold 21px system-ui, sans-serif';ctx.fillText(clipText(label(seat,seats),cellWidth-22),x+11,y+29);
-    ctx.fillStyle='#668eac';ctx.font='14px system-ui, sans-serif';ctx.fillText(open?(gapSeat?t('seatReserved'):t('seatOpen')):t('seatClosed'),x+11,y+52);
-    if(person){ctx.fillStyle='#174e7e';ctx.font='bold 16px system-ui, sans-serif';const lines=wrapText(label(person,people),cellWidth-22);ctx.fillText(lines[0],x+11,y+76);if(lines[1])ctx.fillText(lines.length>2?clipText(lines.slice(1).join(''),cellWidth-22):lines[1],x+11,y+96)}
+    if(person){ctx.fillStyle='#174e7e';ctx.font='bold 18px system-ui, sans-serif';const lines=wrapText(label(person,people),cellWidth-22);ctx.fillText(lines[0],x+11,y+48);if(lines[1])ctx.fillText(lines.length>2?clipText(lines.slice(1).join(''),cellWidth-22):lines[1],x+11,y+75)}
   });
-  ctx.fillStyle='#547b9e';ctx.font='15px system-ui, sans-serif';ctx.fillText(session?t('seatExportSummary',{assigned:session.assignments.length,unseated:session.unseated.length}):t('seatExportBlank'),margin,height-20);
   canvas.toBlob(blob=>{if(!blob){notify(t('seatPngError'));return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`${seats.name}-${t('seatFile')}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)},'image/png');
 }
 async function copy(text){try{await navigator.clipboard.writeText(text);notify(t('copySuccess'))}catch{notify(t('copyError'))}}
@@ -794,7 +790,7 @@ function bind(){
   $('exportTurn').addEventListener('click',()=>{const r=rosterForKind(state.turnTargetKind),counts=Array(r.rows.length).fill(0);downloadCsv(`${r.name}-${t('turnFile')}.csv`,[t('orderColumn'),...r.columns,t('turnCountColumn')],rotationFor(r).turns.map((person,i)=>[i+1,...r.rows[person],++counts[person]]))});
   $('exportSeat').addEventListener('click',()=>{const people=rosterForKind('person'),seats=rosterForKind('seat'),session=seatSession(people,seats),format=$('seatExportFormat').value;
     if(format==='png'){exportSeatPng();return}
-    if(format==='grid'){const columns=seats.layoutColumns||4;downloadCsv(`${seats.name}-${t('seatFile')}-grid.csv`,[t('seatFront'),...Array(columns-1).fill('')],seatMapRows());return}
+    if(format==='grid'){downloadCsv(`${seats.name}-${t('seatFile')}-grid.csv`,null,seatMapRows());return}
     downloadCsv(`${people.name}-${t('seatFile')}.csv`,[...seats.columns.map(c=>`${t('seatColumn')} · ${c}`),...people.columns.map(c=>`${t('personColumn')} · ${c}`)],(session?.assignments||[]).map(pair=>[...seats.rows[pair.seat],...people.rows[pair.person]]))});
   $('exportBracket').addEventListener('click',()=>{const r=rosterForKind(state.bracketTargetKind);downloadCsv(`${r.name}-${t('bracketFile')}.csv`,[t('reviewRoundColumn'),t('bracketMatchColumn'),t('bracketSideColumn'),...r.columns,t('bracketWonColumn')],bracketFor(r).flatMap((round,i)=>round.flatMap((match,j)=>[match.a,match.b].flatMap((entrant,k)=>entrant===null?[]:[[i+1,j+1,k+1,...r.rows[entrant],match.winner===null?'':match.winner===entrant?t('yes'):t('no')]]))))});
   $('exportLadder').addEventListener('click',()=>{const target=rosterForKind(state.ladderTargetKind),resources=rosterForKind('resource');downloadCsv(`${target.name}-${t('ladderFile')}.csv`,[...target.columns.map(column=>`${t('ladderDemandColumn')} · ${column}`),...resources.columns.map(column=>`${t('ladderResourceColumn')} · ${column}`)],ladderMatchRows().map(item=>[...item.target,...item.resource]))});
