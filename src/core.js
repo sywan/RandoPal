@@ -153,6 +153,71 @@ export function assignSeats(personCount,availableIndices){
   const people=shuffle(Array.from({length:personCount},(_,i)=>i)),seats=shuffle(availableIndices);
   return {assignments:people.slice(0,seats.length).map((person,i)=>({person,seat:seats[i]})),unseated:people.slice(seats.length)};
 }
+export function extractGroupKey(row,config){
+  if(!config?.enabled||!Number.isInteger(config.column)||!Number.isInteger(config.start)||!Number.isInteger(config.end)||config.start<1||config.end<config.start)return '';
+  const characters=Array.from(String(row?.[config.column]??'').trim());
+  return characters.length<config.end?'':characters.slice(config.start-1,config.end).join('');
+}
+// Multiple randomized passes keep the best valid layout. A full layout is returned when found.
+export function assignSeatsByKey(keys,availableIndices,columns,total,rule){
+  const available=[...new Set(availableIndices)].filter(index=>index>=0&&index<total);
+  if(rule==='columnBands'||rule==='rowBands'){
+    const lines=new Map();for(const seat of available){const line=rule==='columnBands'?seat%columns:Math.floor(seat/columns);if(!lines.has(line))lines.set(line,[]);lines.get(line).push(seat)}
+    let best=[];
+    for(let attempt=0;attempt<120;attempt++){
+      const groups=new Map();keys.forEach((key,person)=>{if(!groups.has(key))groups.set(key,[]);groups.get(key).push(person)});
+      for(const people of groups.values())people.splice(0,people.length,...shuffle(people));
+      const assignments=[];let priorKey=null,priorLine=-2;
+      for(const [line,seats] of [...lines].sort((a,b)=>a[0]-b[0])){
+        const eligible=[...groups].filter(([key,people])=>people.length&&!(line===priorLine+1&&key===priorKey));
+        if(!eligible.length){priorKey=null;priorLine=line;continue}
+        const max=Math.max(...eligible.map(([,people])=>Math.min(people.length,seats.length)));
+        const [key,people]=shuffle(eligible.filter(([,group])=>Math.min(group.length,seats.length)===max))[0];
+        for(const seat of shuffle(seats).slice(0,people.length))assignments.push({person:people.pop(),seat});
+        priorKey=key;priorLine=line;
+      }
+      if(assignments.length>best.length)best=assignments;
+    }
+    const seated=new Set(best.map(item=>item.person));return {assignments:best,unseated:keys.map((_,index)=>index).filter(index=>!seated.has(index))};
+  }
+  const neighbors=new Map(available.map(index=>[index,seatNeighborIndices(index,columns,total,rule)]));
+  let best=[];
+  // Parity classes are independent sets for the supported neighbor rules.
+  const color=index=>{const row=Math.floor(index/columns),column=index%columns;return rule==='horizontal'?column%2:rule==='vertical'?row%2:rule==='four'?(row+column)%2:row%2*2+column%2};
+  if(['horizontal','vertical','four','eight'].includes(rule)){
+    const buckets=new Map();for(const seat of available){const group=color(seat);if(!buckets.has(group))buckets.set(group,[]);buckets.get(group).push(seat)}
+    const keyGroups=new Map();keys.forEach((key,person)=>{if(!keyGroups.has(key))keyGroups.set(key,[]);keyGroups.get(key).push(person)});
+    const entries=[...keyGroups];
+    for(let attempt=0;attempt<Math.min(48,Math.max(8,entries.length*8));attempt++){
+      const peopleGroups=attempt%2?shuffle(entries):[...entries].sort((a,b)=>b[1].length-a[1].length);
+      const slots=shuffle([...buckets.values()]),candidate=[];
+      for(const [key,people] of peopleGroups){
+        let bestSlot=-1,bestFit=-1;
+        for(let i=0;i<slots.length;i++){const fit=Math.min(people.length,slots[i].length);if(fit>bestFit){bestFit=fit;bestSlot=i}}
+        if(bestSlot<0)break;
+        const selected=shuffle(slots.splice(bestSlot,1)[0]);shuffle(people).slice(0,selected.length).forEach((person,i)=>candidate.push({person,seat:selected[i]}));
+      }
+      if(candidate.length>best.length)best=candidate;
+    }
+  }
+  for(let attempt=0;attempt<180;attempt++){
+    const remaining=new Map();keys.forEach((key,index)=>{if(!remaining.has(key))remaining.set(key,[]);remaining.get(key).push(index)});
+    for(const group of remaining.values())group.splice(0,group.length,...shuffle(group));
+    const occupied=new Map(),assignments=[];
+    for(const seat of shuffle(available)){
+      const choices=[...remaining].filter(([key,people])=>people.length&&!neighbors.get(seat).some(other=>occupied.get(other)===key));
+      if(!choices.length)continue;
+      const largest=Math.max(...choices.map(([,people])=>people.length));
+      const [key,people]=shuffle(choices.filter(([,group])=>group.length===largest))[0];
+      const person=people.pop();occupied.set(seat,key);assignments.push({person,seat});
+      if(assignments.length===keys.length)break;
+    }
+    if(assignments.length>best.length)best=assignments;
+    if(best.length===Math.min(keys.length,available.length))break;
+  }
+  const seated=new Set(best.map(item=>item.person));
+  return {assignments:best,unseated:keys.map((_,index)=>index).filter(index=>!seated.has(index))};
+}
 export function seatGridRows(seats,columns,assignments,people,personLabel){
   const occupied=new Map(assignments.map(({seat,person})=>[seat,person]));
   const rows=[];

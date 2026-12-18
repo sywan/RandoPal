@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shuffle,makeGroups,planTeamMatches,makeTeamMatches,assignRoles,makeReviewCircuit,drawIdeaPair,makeBingoCard,fairTurnIndex,makeMixerRounds,seatAvailable,makeSeatGrid,seatNeighborIndices,chooseSeparatedSeats,assignSeats,seatGridRows,startBracket,makeBracketRound,completeBracket,advanceBracket,parseCsv,parseDelimited,namesFromRows,parseNames,makeRecordSet,serializeTsv,formatRecord} from '../src/core.js';
+import {shuffle,makeGroups,planTeamMatches,makeTeamMatches,assignRoles,makeReviewCircuit,drawIdeaPair,makeBingoCard,fairTurnIndex,makeMixerRounds,seatAvailable,makeSeatGrid,seatNeighborIndices,chooseSeparatedSeats,assignSeats,assignSeatsByKey,extractGroupKey,seatGridRows,startBracket,makeBracketRound,completeBracket,advanceBracket,parseCsv,parseDelimited,namesFromRows,parseNames,makeRecordSet,serializeTsv,formatRecord} from '../src/core.js';
 
 test('shuffling preserves all entries, including duplicate names',()=>{
   const input=['甲','甲','乙','丙'];
@@ -106,6 +106,23 @@ test('seat spacing rules keep neighboring seats empty and report overflow',()=>{
 test('seat grid CSV keeps each person in the physical cell without seat metadata',()=>{
   const grid=seatGridRows([['A1'],['A2'],['B1'],['B2'],['C1']],2,[{seat:0,person:0},{seat:3,person:1}],[['李同學'],['王同學']],row=>row[0]);
   assert.deepEqual(grid,[['李同學',''],['','王同學'],['','']]);
+});
+test('grouping key extracts one-based character ranges and seats different keys apart',()=>{
+  const config={enabled:true,column:0,start:2,end:3};
+  assert.equal(extractGroupKey(['B144001','林同學'],config),'14');
+  assert.equal(extractGroupKey(['B1','林同學'],config),'');
+  const keys=['A','A','B','B'];
+  const result=assignSeatsByKey(keys,[0,1,2,3],2,4,'four');
+  assert.equal(result.assignments.length,4);
+  const bySeat=new Map(result.assignments.map(({person,seat})=>[seat,keys[person]]));
+  for(const [seat,key] of bySeat)for(const neighbor of seatNeighborIndices(seat,2,4,'four'))assert.notEqual(bySeat.get(neighbor),key);
+  const overflow=assignSeatsByKey(['A','A','A','A'],[0,1,2,3],2,4,'four');
+  assert.equal(overflow.assignments.length+overflow.unseated.length,4);
+  for(const {seat} of overflow.assignments)for(const neighbor of seatNeighborIndices(seat,2,4,'four'))assert.ok(!overflow.assignments.some(item=>item.seat===neighbor));
+  const bands=assignSeatsByKey(['A','A','A','B','B','B'],[0,1,2,3,4,5],3,6,'columnBands');
+  const bandKeys=new Map(bands.assignments.map(({person,seat})=>[seat,person<3?'A':'B']));
+  for(let column=0;column<3;column++)assert.ok(new Set([bandKeys.get(column),bandKeys.get(column+3)].filter(Boolean)).size<=1);
+  for(let column=0;column<2;column++)if(bandKeys.get(column)&&bandKeys.get(column+1))assert.notEqual(bandKeys.get(column),bandKeys.get(column+1));
 });
 test('bracket prebuilds every round and advances winners as soon as each match ends',()=>{
   const rounds=startBracket(5);
