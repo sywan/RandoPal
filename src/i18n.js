@@ -329,6 +329,13 @@ Object.assign(dynamicEnglish,{
 Object.assign(dynamicChinese,{
   rememberOn:'記住進度',rememberOff:'不記進度',rememberHelp:'將遊戲進度存在這台裝置的瀏覽器；關閉後，名單仍保留於本機。',progressCleared:'已清除此玩法進度，可以重新開始。',collapseContext:'收合右側進度',expandContext:'展開右側進度',progressMini:'進度'
 });
+Object.assign(staticEnglish,{
+  '名單編輯方式':'Roster editing method','文字貼上':'Paste text','表格編輯':'Edit table','文字貼上請用 Tab 或 CSV 逗號分欄。空格也可能屬於姓名，無法自動分欄；如需逐欄新增，請選「表格編輯」。':'Use tabs or CSV commas to separate columns. Spaces may belong to names, so they cannot separate columns reliably. Use Edit table to add columns.',
+  '逐欄命名並輸入資料；姓名與欄名中的空格都會原樣保留。':'Name each column and enter values. Spaces in names and column titles are preserved.','＋ 新增欄位':'＋ Add column','＋ 新增一列':'＋ Add row','RandoPal 版本 V0.73':'RandoPal version V0.73',
+  'RandoPal 啟動時發生錯誤':'RandoPal could not finish starting','您的本機名單尚未被刪除。':'Your local rosters have not been deleted.','開啟修復工具':'Open repair tool','依第一個空格拆成兩欄':'Split into two at first space'
+});
+Object.assign(dynamicEnglish,{gridColumnName:'Column {number} name',gridRemoveColumn:'Remove column',gridRemoveColumnNumber:'Remove column {number}',gridRemoveRow:'Remove row',gridRemoveRowNumber:'Remove row {number}',gridCellLabel:'Row {row}, column {column}',gridSize:'{columns} columns · {rows} rows',gridSplitUnavailable:'Use this with one column when every row has a first value, a space, and a second value.',gridSplitDone:'Split at the first space. Other spaces remain in the second column.'});
+Object.assign(dynamicChinese,{gridColumnName:'第 {number} 欄名稱',gridRemoveColumn:'刪除欄位',gridRemoveColumnNumber:'刪除第 {number} 欄',gridRemoveRow:'刪除列',gridRemoveRowNumber:'刪除第 {number} 列',gridCellLabel:'第 {row} 列第 {column} 欄',gridSize:'{columns} 欄 · {rows} 列',gridSplitUnavailable:'此功能適用於單一欄位，且每列都有第一段、空格和第二段資料。',gridSplitDone:'已依第一個空格拆欄；後面的空格留在第二欄。'});
 export function translationCatalogComplete(){
   const source=Object.keys(dynamicChinese).sort();
   return LANGUAGES.every(({code})=>{

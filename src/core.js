@@ -303,4 +303,12 @@ export function serializeTsv(columns,rows){
   const quote=value=>{const s=String(value??'');return /[\t\r\n"]/.test(s)?`"${s.replaceAll('"','""')}"`:s};
   return [columns,...rows].map(row=>row.map(quote).join('\t')).join('\n');
 }
+export function splitFirstSpaceColumn(data,locale='zh-Hant'){
+  if(data.columns.length!==1)return null;
+  const split=value=>String(value??'').trim().match(/^(\S+)\s+(.+)$/u);
+  const rows=data.rows.map(row=>split(row[0]));
+  if(rows.some(match=>!match))return null;
+  const header=split(data.columns[0]);
+  return {columns:header?[header[1],header[2]]:[data.columns[0],locale==='en'?'Column 2':'欄位 2'],rows:rows.map(match=>[match[1],match[2]])};
+}
 export function formatRecord(row,columns,visible){return visible.map(i=>row[i]).filter(Boolean).join(' · ')||'—'}

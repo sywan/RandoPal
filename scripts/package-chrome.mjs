@@ -16,7 +16,7 @@ const output=path.join(root,'release',version,'chrome');
 const extension=path.join(output,'extension');
 const files=[
   'manifest.json','_locales/en/messages.json','_locales/zh_TW/messages.json',
-  'index.html','styles.css','src/app.js','src/core.js','src/storage.js','src/xlsx.js','src/i18n.js','src/ladder.js',
+  'index.html','repair.html','styles.css','src/app.js','src/repair.js','src/core.js','src/storage.js','src/xlsx.js','src/i18n.js','src/ladder.js',
   'icons/pal.svg','icons/icon-16.png','icons/icon-32.png','icons/icon-48.png','icons/icon-128.png',
   'icons/guga-pal-web-v056.webp','icons/guga-pal-web-v056.gif','icons/guga-pal-hd.png'
 ];

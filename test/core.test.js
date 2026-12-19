@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shuffle,makeGroups,planTeamMatches,makeTeamMatches,assignRoles,makeReviewCircuit,drawIdeaPair,makeBingoCard,fairTurnIndex,makeMixerRounds,seatAvailable,makeSeatGrid,seatNeighborIndices,chooseSeparatedSeats,assignSeats,assignSeatsByKey,extractGroupKey,seatGridRows,startBracket,makeBracketRound,completeBracket,advanceBracket,parseCsv,parseDelimited,namesFromRows,parseNames,makeRecordSet,parseEditorRecords,serializeTsv,formatRecord} from '../src/core.js';
+import {shuffle,makeGroups,planTeamMatches,makeTeamMatches,assignRoles,makeReviewCircuit,drawIdeaPair,makeBingoCard,fairTurnIndex,makeMixerRounds,seatAvailable,makeSeatGrid,seatNeighborIndices,chooseSeparatedSeats,assignSeats,assignSeatsByKey,extractGroupKey,seatGridRows,startBracket,makeBracketRound,completeBracket,advanceBracket,parseCsv,parseDelimited,namesFromRows,parseNames,makeRecordSet,parseEditorRecords,serializeTsv,splitFirstSpaceColumn,formatRecord} from '../src/core.js';
 
 test('shuffling preserves all entries, including duplicate names',()=>{
   const input=['甲','甲','乙','丙'];
@@ -186,4 +186,12 @@ test('editor recognizes newly added headers and columns without losing rows',()=
   const noHeader=parseEditorRecords('B144001,王小明\nM154002,陳小華',{hasHeader:false});
   assert.deepEqual(noHeader.columns,['欄位 1','欄位 2']);
   assert.equal(noHeader.rows.length,2);
+});
+test('explicit first-space split keeps spaces inside names',()=>{
+  const text='學號 姓名\nB1329069 BLAUTH LUKAS\nM1429039 Anuthida Wuthiphit';
+  const parsed=parseEditorRecords(text,{hasHeader:true});
+  const split=splitFirstSpaceColumn(parsed);
+  assert.deepEqual(split.columns,['學號','姓名']);
+  assert.deepEqual(split.rows,[['B1329069','BLAUTH LUKAS'],['M1429039','Anuthida Wuthiphit']]);
+  assert.equal(splitFirstSpaceColumn({columns:['姓名'],rows:[['無空格']]}),null);
 });

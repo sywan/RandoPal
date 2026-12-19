@@ -36,3 +36,14 @@ test('turning off progress persistence keeps rosters but omits all game sessions
   for(const key of ['rotationHistory','seatOverrides','seatSessions','bracketSessions','ladderSessions'])assert.deepEqual(saved[key],{});
   assert.deepEqual(data.rosters[0].picked,[0]);
 });
+test('malformed saved roster and progress are contained without dropping valid names',async()=>{
+  const old={rosters:[null,{id:'students',name:'Students',kind:'person',columns:['Student ID','Full Name'],rows:[['B1329069','BLAUTH LUKAS']],displayColumns:[1,99],picked:'bad'}],selectedId:'students',playProgress:{sessions:[]}};
+  globalThis.localStorage={getItem:()=>JSON.stringify(old)};
+  try{
+    const state=await loadState();
+    assert.deepEqual(state.rosters.find(r=>r.id==='students').rows,[['B1329069','BLAUTH LUKAS']]);
+    assert.deepEqual(state.rosters.find(r=>r.id==='students').displayColumns,[1]);
+    assert.deepEqual(state.rosters.find(r=>r.id==='students').picked,[]);
+    assert.equal(state.playProgress,null);
+  }finally{delete globalThis.localStorage}
+});

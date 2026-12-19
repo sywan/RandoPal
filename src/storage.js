@@ -16,16 +16,31 @@ export function stateForStorage(data){
   return {...data,playProgress:null,lastMode:'pick',rotationHistory:{},seatOverrides:{},seatSessions:{},bracketSessions:{},ladderSessions:{},rosters:data.rosters.map(roster=>({...roster,picked:[]}))};
 }
 const hasChromeStorage=typeof chrome!=='undefined'&&Boolean(chrome.storage?.local);
+export async function backupState(){
+  const raw=hasChromeStorage?(await chrome.storage.local.get(KEY))[KEY]:localStorage.getItem(KEY);
+  if(raw===undefined||raw===null)return null;
+  const backupKey=`randopal-backup-${Date.now()}`;
+  if(hasChromeStorage)await chrome.storage.local.set({[backupKey]:raw});
+  else localStorage.setItem(backupKey,raw);
+  return backupKey;
+}
 export async function loadState(){
   try{
     const raw=hasChromeStorage?(await chrome.storage.local.get(KEY))[KEY]:localStorage.getItem(KEY);
     const data=typeof raw==='string'?JSON.parse(raw):raw;
     if(data&&Array.isArray(data.rosters)&&data.rosters.length){
+      data.rosters=data.rosters.filter(roster=>roster&&typeof roster==='object'&&typeof roster.id==='string'&&roster.id);
       for(const roster of data.rosters){
-        if(!Array.isArray(roster.rows)){roster.rows=(roster.names||[]).map(name=>[name]);roster.columns=['姓名'];roster.displayColumns=[0];delete roster.names}
+        if(!Array.isArray(roster.rows)){roster.rows=(Array.isArray(roster.names)?roster.names:[]).map(name=>[name]);roster.columns=['姓名'];roster.displayColumns=[0];delete roster.names}
+        roster.rows=roster.rows.map(row=>Array.isArray(row)?row.map(value=>String(value??'')):[String(row??'')]);
+        if(!Array.isArray(roster.columns)||!roster.columns.length)roster.columns=Array.from({length:Math.max(1,...roster.rows.map(row=>row.length))},(_,i)=>`欄位 ${i+1}`);
+        roster.columns=roster.columns.map((name,i)=>String(name??'').trim()||`欄位 ${i+1}`);
+        roster.rows=roster.rows.map(row=>roster.columns.map((_,i)=>row[i]??''));
+        if(typeof roster.name!=='string')roster.name=roster.id;
         roster.kind=['team','task','role','seat','resource'].includes(roster.kind)?roster.kind:'person';
-        if(!Array.isArray(roster.displayColumns)||!roster.displayColumns.length)roster.displayColumns=[0];
-        if(!Array.isArray(roster.picked))roster.picked=[];
+        roster.displayColumns=Array.isArray(roster.displayColumns)?roster.displayColumns.filter(i=>Number.isInteger(i)&&i>=0&&i<roster.columns.length):[];
+        if(!roster.displayColumns.length)roster.displayColumns=[0];
+        roster.picked=Array.isArray(roster.picked)?roster.picked.filter(i=>Number.isInteger(i)&&i>=0&&i<roster.rows.length):[];
       }
       for(const sample of initialState.rosters)if(!data.rosters.some(roster=>roster.kind===sample.kind||roster.id===sample.id))data.rosters.push(structuredClone(sample));
       for(const sample of initialState.rosters.filter(roster=>['demo-topics','demo-formats','demo-twists','demo-bingo'].includes(roster.id)))if(!data.rosters.some(roster=>roster.id===sample.id))data.rosters.push(structuredClone(sample));
@@ -41,7 +56,7 @@ export async function loadState(){
       if(!data.bracketSessions||typeof data.bracketSessions!=='object'||Array.isArray(data.bracketSessions))data.bracketSessions={};
       if(!data.ladderSessions||typeof data.ladderSessions!=='object'||Array.isArray(data.ladderSessions))data.ladderSessions={};
       if(typeof data.rememberProgress!=='boolean')data.rememberProgress=true;
-      if(!data.playProgress||typeof data.playProgress!=='object'||Array.isArray(data.playProgress))data.playProgress=null;
+      if(!data.playProgress||typeof data.playProgress!=='object'||Array.isArray(data.playProgress)||!data.playProgress.sessions||typeof data.playProgress.sessions!=='object'||Array.isArray(data.playProgress.sessions))data.playProgress=null;
       if(typeof data.lastMode!=='string')data.lastMode='pick';
       return data;
     }
