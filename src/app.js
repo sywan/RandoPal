@@ -2,7 +2,7 @@ import {randomInt,shuffle,parseNames,makeGroups,planTeamMatches,makeTeamMatches,
 import {initialState,loadState,saveState,backupState,isGeneratedSeatMap} from './storage.js?v=3';
 import {namesFromXlsx} from './xlsx.js';
 import {LADDER_MAX_LANES,makeLadderSession,toggleRung,addRandomRung,traceLadder,lockLadder} from './ladder.js';
-import {setLanguage,getLanguage,t,translateStatic,translateImportError,uiText} from './i18n.js?v=27';
+import {setLanguage,getLanguage,t,translateStatic,translateImportError,uiText} from './i18n.js?v=28';
 
 const $=id=>document.getElementById(id);
 const state={data:null,page:'playground',mode:'pick',display:'slot',orderDisplay:'list',groupDisplay:'grid',pairDisplay:'grid',reviewDisplay:'grid',roundsDisplay:'grid',roleTargetKind:'person',turnTargetKind:'person',bracketTargetKind:'team',ladderTargetKind:'person',orderRevealIndex:0,groupRevealIndex:0,pairRevealIndex:0,reviewRevealIndex:0,roundsRevealIndex:0,groupMethod:'count',pairMethod:'size',order:[],groups:[],pairings:[],taskDraws:[],rolesAssigned:[],previousRoles:[],reviewRounds:[],roundsResult:[],turnWinnerIndex:null,mixerPairs:[],twistIndices:[],bingoRows:[],bingoMarks:new Set(),running:false,editingNew:false,editorSelection:new Set([0]),editorColumnsSignature:'',editorSingleColumnName:'姓名',editorMode:'text',editorGrid:null,editorProtectedData:null,importTable:null,lastWinner:null};
@@ -140,7 +140,9 @@ function renderRosterStudio(){
     const actions=document.createElement('div');actions.className='studio-card-actions';
     const use=document.createElement('button');use.type='button';use.className='primary-button';use.textContent=t('useInPlayground');use.addEventListener('click',()=>{selectRoster(r.id);showPage('playground')});
     const edit=document.createElement('button');edit.type='button';edit.className='secondary-button';edit.textContent=t('editRoster');edit.addEventListener('click',()=>openEditor(false,r.kind,r.id));
-    actions.append(use,edit);card.append(heading,summary,actions);return card;
+    actions.append(use,edit);
+    if(canDeleteRoster(r)){const remove=document.createElement('button');remove.type='button';remove.className='studio-delete';remove.textContent=t('deleteRosterAction');remove.setAttribute('aria-label',t('deleteRosterNamed',{name:rosterName(r)}));remove.addEventListener('click',()=>deleteRosterById(r.id));actions.append(remove)}
+    card.append(heading,summary,actions);return card;
   }));
 }
 function showPage(page){
@@ -719,12 +721,27 @@ function pasteEditorCells(rowIndex,columnIndex,text){
 function renderEditorGrid(){
   const grid=state.editorGrid,table=document.createElement('table');table.className='editor-table';
   const head=document.createElement('thead'),header=document.createElement('tr');
+  const rowHeading=document.createElement('th');rowHeading.className='editor-row-actions';rowHeading.textContent=t('gridRowActions');header.append(rowHeading);
   grid.columns.forEach((name,column)=>{
-    const th=document.createElement('th'),insert=document.createElement('button');insert.type='button';insert.className='grid-insert';insert.textContent='+';insert.title=t('gridInsertColumnBefore',{number:column+1});insert.setAttribute('aria-label',insert.title);insert.addEventListener('click',()=>insertEditorColumn(column));th.append(insert);const input=document.createElement('input');input.value=name;input.setAttribute('aria-label',t('gridColumnName',{number:column+1}));input.placeholder=t('gridColumnName',{number:column+1});input.addEventListener('input',()=>{grid.columns[column]=input.value;updateEditorCount()});input.addEventListener('paste',event=>{const text=event.clipboardData?.getData('text/plain')||'';if(!/[\t\r\n]/.test(text))return;event.preventDefault();pasteEditorHeaders(column,text)});th.append(input);
-    for(const direction of ['asc','desc']){const sort=document.createElement('button');sort.type='button';sort.className='grid-sort';sort.textContent=direction==='asc'?'↑':'↓';sort.title=t(direction==='asc'?'gridSortAsc':'gridSortDesc',{column:name});sort.setAttribute('aria-label',sort.title);sort.addEventListener('click',()=>{grid.rows=sortRecordRows(grid.rows,column,direction,getLanguage());renderEditorGrid();updateEditorCount()});th.append(sort)}
-    const remove=document.createElement('button');remove.type='button';remove.className='grid-remove';remove.textContent='×';remove.title=t('gridRemoveColumn');remove.setAttribute('aria-label',t('gridRemoveColumnNumber',{number:column+1}));remove.disabled=grid.columns.length===1;remove.addEventListener('click',()=>{grid.columns.splice(column,1);grid.rows.forEach(row=>row.splice(column,1));state.editorSelection=new Set([...state.editorSelection].filter(i=>i!==column).map(i=>i>column?i-1:i));renderEditorGrid();updateEditorCount()});th.append(remove);header.append(th)
-  });header.append(document.createElement('th'));head.append(header);table.append(head);
-  const body=document.createElement('tbody');grid.rows.forEach((row,rowIndex)=>{const tr=document.createElement('tr');grid.columns.forEach((_,column)=>{const td=document.createElement('td'),input=document.createElement('input');input.value=row[column]??'';input.setAttribute('aria-label',t('gridCellLabel',{row:rowIndex+1,column:column+1}));input.addEventListener('input',()=>{row[column]=input.value;updateEditorCount()});input.addEventListener('paste',event=>{const text=event.clipboardData?.getData('text/plain')||'';if(!/[\t\r\n]/.test(text))return;event.preventDefault();pasteEditorCells(rowIndex,column,text)});td.append(input);tr.append(td)});const td=document.createElement('td');const insert=document.createElement('button');insert.type='button';insert.className='grid-insert';insert.textContent='+';insert.title=t('gridInsertBefore',{number:rowIndex+1});insert.setAttribute('aria-label',insert.title);insert.addEventListener('click',()=>insertEditorRow(rowIndex));td.append(insert);const remove=document.createElement('button');remove.type='button';remove.className='grid-remove';remove.textContent='×';remove.title=t('gridRemoveRow');remove.setAttribute('aria-label',t('gridRemoveRowNumber',{number:rowIndex+1}));remove.addEventListener('click',()=>{grid.rows.splice(rowIndex,1);renderEditorGrid();updateEditorCount()});td.append(remove);tr.append(td);body.append(tr)});table.append(body);$('editorGrid').replaceChildren(table);
+    const th=document.createElement('th'),input=document.createElement('input');
+    input.value=name;input.setAttribute('aria-label',t('gridColumnName',{number:column+1}));input.placeholder=t('gridColumnName',{number:column+1});
+    input.addEventListener('input',()=>{grid.columns[column]=input.value;updateEditorCount()});
+    input.addEventListener('paste',event=>{const text=event.clipboardData?.getData('text/plain')||'';if(!/[\t\r\n]/.test(text))return;event.preventDefault();pasteEditorHeaders(column,text)});
+    th.append(input);
+    const controls=document.createElement('div');controls.className='grid-header-actions';
+    const insert=document.createElement('button');insert.type='button';insert.className='grid-insert';insert.textContent='+';insert.title=t('gridInsertColumnBefore',{number:column+1});insert.setAttribute('aria-label',insert.title);insert.addEventListener('click',()=>insertEditorColumn(column));controls.append(insert);
+    for(const direction of ['asc','desc']){const sort=document.createElement('button');sort.type='button';sort.className='grid-sort';sort.textContent=direction==='asc'?'↑':'↓';sort.title=t(direction==='asc'?'gridSortAsc':'gridSortDesc',{column:name});sort.setAttribute('aria-label',sort.title);sort.addEventListener('click',()=>{grid.rows=sortRecordRows(grid.rows,column,direction,getLanguage());renderEditorGrid();updateEditorCount()});controls.append(sort)}
+    const remove=document.createElement('button');remove.type='button';remove.className='grid-remove';remove.textContent='×';remove.title=t('gridRemoveColumn');remove.setAttribute('aria-label',t('gridRemoveColumnNumber',{number:column+1}));remove.disabled=grid.columns.length===1;remove.addEventListener('click',()=>{grid.columns.splice(column,1);grid.rows.forEach(row=>row.splice(column,1));state.editorSelection=new Set([...state.editorSelection].filter(i=>i!==column).map(i=>i>column?i-1:i));renderEditorGrid();updateEditorCount()});controls.append(remove);
+    th.append(controls);header.append(th);
+  });
+  const endHeading=document.createElement('th');endHeading.className='editor-end-column';const append=document.createElement('button');append.type='button';append.className='grid-insert';append.textContent='+';append.title=t('gridAppendColumn');append.setAttribute('aria-label',append.title);append.addEventListener('click',()=>insertEditorColumn(grid.columns.length));endHeading.append(append);header.append(endHeading);head.append(header);table.append(head);
+  const body=document.createElement('tbody');grid.rows.forEach((row,rowIndex)=>{
+    const tr=document.createElement('tr'),actions=document.createElement('td');actions.className='editor-row-actions';
+    const insert=document.createElement('button');insert.type='button';insert.className='grid-insert';insert.textContent='+';insert.title=t('gridInsertBefore',{number:rowIndex+1});insert.setAttribute('aria-label',insert.title);insert.addEventListener('click',()=>insertEditorRow(rowIndex));actions.append(insert);
+    const remove=document.createElement('button');remove.type='button';remove.className='grid-remove';remove.textContent='×';remove.title=t('gridRemoveRow');remove.setAttribute('aria-label',t('gridRemoveRowNumber',{number:rowIndex+1}));remove.addEventListener('click',()=>{grid.rows.splice(rowIndex,1);renderEditorGrid();updateEditorCount()});actions.append(remove);tr.append(actions);
+    grid.columns.forEach((_,column)=>{const td=document.createElement('td'),input=document.createElement('input');input.value=row[column]??'';input.setAttribute('aria-label',t('gridCellLabel',{row:rowIndex+1,column:column+1}));input.addEventListener('input',()=>{row[column]=input.value;updateEditorCount()});input.addEventListener('paste',event=>{const text=event.clipboardData?.getData('text/plain')||'';if(!/[\t\r\n]/.test(text))return;event.preventDefault();pasteEditorCells(rowIndex,column,text)});td.append(input);tr.append(td)});
+    const endCell=document.createElement('td');endCell.className='editor-end-column';tr.append(endCell);body.append(tr);
+  });table.append(body);$('editorGrid').replaceChildren(table);
   setText('editorGridSize',t('gridSize',{columns:grid.columns.length,rows:grid.rows.length}));$('splitEditorFirstSpace').disabled=grid.columns.length!==1;
 }
 function editorWouldLoseColumns(data){
@@ -768,7 +785,7 @@ function openEditor(isNew=false,kind=currentKind(),rosterId=null){
   $('editorTextHasHeader').checked=!isNew&&r.columns.length>1;
   state.editorSelection=new Set(isNew?[0]:r.displayColumns);state.editorSingleColumnName=isNew?t(({person:'nameColumn',team:'teamNameColumn',task:'taskColumn',role:'roleColumn',seat:'seatNameColumn',resource:'resourceColumn'})[kind]):r.columns[0];state.editorColumnsSignature=JSON.stringify(isNew?[state.editorSingleColumnName]:r.columns);state.importTable=null;$('firstRowHeader').checked=false;$('firstRowHeader').disabled=false;
   $('groupKeyEnabled').checked=!isNew&&Boolean(r.groupKey?.enabled);$('groupKeyStart').value=String(r.groupKey?.start||1);$('groupKeyEnd').value=String(r.groupKey?.end||1);$('groupKeyColumn').dataset.preferred=String(r.groupKey?.column||0);
-  $('deleteRoster').hidden=isNew||state.data.rosters.filter(item=>item.kind===r.kind).length===1;renderEditorKind();updateEditorCount();if(kind==='person'&&(isNew||r.columns.length>1))setEditorMode('grid');$('rosterDialog').showModal();
+  $('deleteRoster').hidden=isNew||!canDeleteRoster(r);renderEditorKind();updateEditorCount();if(kind==='person'&&(isNew||r.columns.length>1))setEditorMode('grid');$('rosterDialog').showModal();
 }
 function updateEditorCount(){const data=editorData(),signature=JSON.stringify(data.columns);if(signature!==state.editorColumnsSignature){const old=JSON.parse(state.editorColumnsSignature||'[]'),visibleNames=old.filter((_,i)=>state.editorSelection.has(i)),kept=data.columns.flatMap((name,i)=>visibleNames.includes(name)?[i]:[]);state.editorSelection=new Set(kept.length?kept:old.length===data.columns.length?[...state.editorSelection].filter(i=>i<data.columns.length):defaultDisplay(data.columns,$('rosterKind').value));state.editorColumnsSignature=signature}setText('editorCount',t(({person:'editorCount',team:'editorTeamCount',task:'taskEditorCount',role:'roleEditorCount',seat:'seatEditorCount',resource:'resourceEditorCount'})[$('rosterKind').value],{rows:data.rows.length,columns:data.columns.length}));$('insertHeaderRow').disabled=$('editorTextHasHeader').checked;renderFieldChoices(data.columns);renderGroupKeyPreview(data)}
 function saveEditor(event){
@@ -794,7 +811,28 @@ async function cleanupGeneratedSeats(){
   if(ids.has(state.data.selectedSeatId))state.data.selectedSeatId=rosterForKind('seat').id;
   syncSeatGridInputs();clearResults();persist();renderLocalized();notify(t('cleanupGeneratedDone',{count:targets.length}));
 }
-function deleteRoster(){const selected=state.data.rosters.find(r=>r.id===state.editorRosterId);if(state.data.rosters.filter(r=>r.kind===selected.kind).length===1)return;persist();state.data.rosters=state.data.rosters.filter(r=>r.id!==selected.id);clearRelatedSessions(selected);if(state.data[selectedKey[selected.kind]]===selected.id)state.data[selectedKey[selected.kind]]=state.data.rosters.find(r=>r.kind===selected.kind).id;if(selected.kind==='task'){if(state.data.selectedNormalTaskId===selected.id)state.data.selectedNormalTaskId=state.data.selectedTaskId;for(const slot of Object.keys(state.data.creativeDecks))if(state.data.creativeDecks[slot]===selected.id)state.data.creativeDecks[slot]=state.data.selectedTaskId}clearResults();restoreProgress();persist();renderLocalized();$('rosterDialog').close();notify(t('rosterDeleted'))}
+function canDeleteRoster(r){return Boolean(r&&!demoRosterIds.has(r.id))}
+async function deleteRosterById(id){
+  const selected=state.data.rosters.find(r=>r.id===id);
+  if(!canDeleteRoster(selected))return;
+  if(!confirm(t('confirmDeleteRoster',{name:rosterName(selected)})))return;
+  try{await saveState(state.data);await backupState()}catch(error){console.warn('Could not back up roster before deletion',error);notify(t('deleteBackupFailed'));return}
+  state.data.rosters=state.data.rosters.filter(r=>r.id!==id);
+  if(!state.data.rosters.some(r=>r.kind===selected.kind)){
+    const sample=initialState.rosters.find(r=>r.kind===selected.kind);
+    if(sample)state.data.rosters.push(structuredClone(sample));
+  }
+  clearRelatedSessions(selected);
+  const fallback=state.data.rosters.find(r=>r.kind===selected.kind);
+  if(state.data[selectedKey[selected.kind]]===id)state.data[selectedKey[selected.kind]]=fallback.id;
+  if(selected.kind==='task'){
+    const taskFallback=state.data.rosters.find(r=>r.kind==='task').id;
+    if(state.data.selectedNormalTaskId===id)state.data.selectedNormalTaskId=taskFallback;
+    for(const slot of Object.keys(state.data.creativeDecks))if(state.data.creativeDecks[slot]===id)state.data.creativeDecks[slot]=taskFallback;
+  }
+  clearResults();restoreProgress();persist();renderLocalized();if($('rosterDialog').open)$('rosterDialog').close();notify(t('rosterDeleted'));
+}
+function deleteRoster(){return deleteRosterById(state.editorRosterId)}
 async function importFile(file){
   if(!file)return;
   try{
