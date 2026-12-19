@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shuffle,makeGroups,planTeamMatches,makeTeamMatches,assignRoles,makeReviewCircuit,drawIdeaPair,makeBingoCard,fairTurnIndex,makeMixerRounds,seatAvailable,makeSeatGrid,seatNeighborIndices,chooseSeparatedSeats,assignSeats,assignSeatsByKey,extractGroupKey,seatGridRows,startBracket,makeBracketRound,completeBracket,advanceBracket,parseCsv,parseDelimited,namesFromRows,parseNames,makeRecordSet,serializeTsv,formatRecord} from '../src/core.js';
+import {shuffle,makeGroups,planTeamMatches,makeTeamMatches,assignRoles,makeReviewCircuit,drawIdeaPair,makeBingoCard,fairTurnIndex,makeMixerRounds,seatAvailable,makeSeatGrid,seatNeighborIndices,chooseSeparatedSeats,assignSeats,assignSeatsByKey,extractGroupKey,seatGridRows,startBracket,makeBracketRound,completeBracket,advanceBracket,parseCsv,parseDelimited,namesFromRows,parseNames,makeRecordSet,parseEditorRecords,serializeTsv,formatRecord} from '../src/core.js';
 
 test('shuffling preserves all entries, including duplicate names',()=>{
   const input=['甲','甲','乙','丙'];
@@ -174,4 +174,16 @@ test('import header choice preserves or removes the first row as requested',()=>
   assert.deepEqual(makeRecordSet(table,false),{columns:['欄位 1','欄位 2'],rows:[['001','王小明'],['002','陳小華']]});
   assert.deepEqual(makeRecordSet(parseCsv('姓名\n王小明\n陳小華'),true),{columns:['姓名'],rows:[['王小明'],['陳小華']]});
   assert.deepEqual(makeRecordSet(parseCsv('王小明\n陳小華'),false),{columns:['欄位 1'],rows:[['王小明'],['陳小華']]});
+});
+test('editor recognizes newly added headers and columns without losing rows',()=>{
+  const single=parseEditorRecords('王小明\n陳小華',{defaultColumn:'姓名'});
+  assert.deepEqual(single,{columns:['姓名'],rows:[['王小明'],['陳小華']]});
+  assert.deepEqual(parseEditorRecords('姓名\n王小明\n陳小華',{hasHeader:true}),single);
+  const expanded=parseEditorRecords('學號\t姓名\t系所\t年級\t備註\nB144001\t王小明\t資管\t一\tA\nM154002\t陳小華\t企管\t二\tB',{hasHeader:true});
+  assert.deepEqual(expanded.columns,['學號','姓名','系所','年級','備註']);
+  assert.equal(expanded.rows.length,2);
+  assert.equal(expanded.rows[1][2],'企管');
+  const noHeader=parseEditorRecords('B144001,王小明\nM154002,陳小華',{hasHeader:false});
+  assert.deepEqual(noHeader.columns,['欄位 1','欄位 2']);
+  assert.equal(noHeader.rows.length,2);
 });

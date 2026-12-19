@@ -290,6 +290,15 @@ export function makeRecordSet(table,hasHeader=true,locale='zh-Hant'){
   const columns=rawHeaders.map((header,i)=>rawHeaders.slice(0,i).includes(header)?`${header} ${i+1}`:header);
   return {columns,rows:(hasHeader?rows.slice(1):rows).map(row=>Array.from({length:columns.length},(_,i)=>String(row[i]??'').trim())).filter(row=>row.some(Boolean))};
 }
+export function parseEditorRecords(text,{hasHeader=false,defaultColumn='姓名',locale='zh-Hant',allowCsv=true}={}){
+  const source=String(text??'').trim();
+  if(!source)return {columns:[defaultColumn],rows:[]};
+  const lines=source.split(/\r?\n/).filter(Boolean);
+  const table=source.includes('\t')?parseDelimited(source,'\t'):allowCsv&&lines[0]?.includes(',')?parseCsv(source):lines.map(value=>[value.trim()]);
+  if(hasHeader)return makeRecordSet(table,true,locale);
+  if(table.every(row=>row.length===1))return {columns:[defaultColumn],rows:table.map(row=>[String(row[0]??'').trim()]).filter(row=>row[0])};
+  return makeRecordSet(table,false,locale);
+}
 export function serializeTsv(columns,rows){
   const quote=value=>{const s=String(value??'');return /[\t\r\n"]/.test(s)?`"${s.replaceAll('"','""')}"`:s};
   return [columns,...rows].map(row=>row.map(quote).join('\t')).join('\n');

@@ -287,6 +287,12 @@ Object.assign(dynamicChinese,{
 Object.assign(dynamicEnglish,{seatExportNeedResult:'Shuffle seats first, then export the result.',seatDownloadReady:'Download requested: {filename}. If it did not start, use the link below.'});
 Object.assign(dynamicChinese,{seatExportNeedResult:'請先隨機安排座位，再匯出結果。',seatDownloadReady:'已送出下載：{filename}。若未開始下載，請點下方連結。'});
 Object.assign(staticEnglish,{
+  '文字區第一列是欄位標題':'First text row contains column names',
+  '＋ 插入目前欄位標題':'＋ Insert current column names',
+  '新增欄位請用 Tab 或逗號分隔；如果已手動寫好表頭，勾選左邊即可。':'Separate new columns with tabs or commas. If you already added a header row, check the box.',
+  '匯入檔案的第一列是欄位標題':'First imported file row contains column names'
+});
+Object.assign(staticEnglish,{
   '啟用座位分群鍵':'Enable seat grouping key','從指定欄位擷取字元作為分群鍵；位置從 1 開始，包含起點與終點。這不會改變結果顯示欄位。':'Use characters from a chosen column as the grouping key. Positions start at 1 and include both ends. Display fields stay unchanged.',
   '來源欄位':'Source column','起點':'Start','終點':'End','分群鍵避鄰':'Keep matching keys apart','不使用分群鍵':'Do not use a key','左右不同鍵':'Different keys left and right','前後不同鍵':'Different keys front and back','四鄰位不同鍵（梅花座）':'Different keys on four sides','八鄰位不同鍵':'Different keys on all eight sides','整行同鍵、相鄰行不同':'One key per column; adjacent columns differ','整列同鍵、相鄰列不同':'One key per row; adjacent rows differ'
 });
@@ -297,7 +303,7 @@ Object.assign(dynamicChinese,{
   playPeopleRoster:'個人名單',playTeamRoster:'小組名單',playTaskRoster:'卡片名單',manageRosterTitle:'到名單工作室管理',groupKeyOff:'分群鍵未啟用。',groupKeyInvalid:'請輸入從 1 開始的有效起點與終點。',groupKeyPreview:'{groups} 種鍵值 · {missing} 筆缺少鍵值 · {examples}',groupKeySaveInvalid:'每一列都需要在指定位置有鍵值；請檢查欄位與字元範圍。',seatKeySetup:'若要依鍵值避開鄰座，請編輯這份個人名單，為每一列啟用分群鍵。',seatKeyReady:'分群鍵：{column} 第 {start}–{end} 字，共 {groups} 種鍵值。若希望座位不留空，請將座位間距設為「不限制」。',seatKeyResult:'鍵值規則本次安排 {assigned} 位；{unseated} 位未入座。'
 });
 Object.assign(staticEnglish,{
-  'RandoPal 版本 V0.63':'RandoPal version V0.63','RandoPal 版本 V0.64':'RandoPal version V0.64','RandoPal 版本 V0.65':'RandoPal version V0.65','RandoPal 版本 V0.66':'RandoPal version V0.66','RandoPal 版本 V0.67':'RandoPal version V0.67','RandoPal 版本 V0.68':'RandoPal version V0.68','RandoPal 版本 V0.69':'RandoPal version V0.69','RandoPal 版本 V0.70':'RandoPal version V0.70','RandoPal 版本 V0.71':'RandoPal version V0.71','15 種玩法':'15 activities','資源名單':'Resource rosters',
+  'RandoPal 版本 V0.63':'RandoPal version V0.63','RandoPal 版本 V0.64':'RandoPal version V0.64','RandoPal 版本 V0.65':'RandoPal version V0.65','RandoPal 版本 V0.66':'RandoPal version V0.66','RandoPal 版本 V0.67':'RandoPal version V0.67','RandoPal 版本 V0.68':'RandoPal version V0.68','RandoPal 版本 V0.69':'RandoPal version V0.69','RandoPal 版本 V0.70':'RandoPal version V0.70','RandoPal 版本 V0.71':'RandoPal version V0.71','RandoPal 版本 V0.72':'RandoPal version V0.72','15 種玩法':'15 activities','資源名單':'Resource rosters',
   '兩邊名單等量、一對一配對。可手動或隨機加橫線；鎖定格子後，從上往下或從下往上追蹤。':'Match two equal rosters one to one. Add rungs manually or randomly, lock the ladder, then trace from top or bottom.',
   '需求方':'Participants','＋ 新增資源':'＋ Add resources','編輯資源':'Edit resources','選擇等量的需求方與資源，按「建立格子」開始。':'Choose equal numbers of participants and resources, then create the ladder.',
   '建立格子':'Create ladder','＋ 隨機加一條':'＋ Add one random rung','＋ 隨機加五條':'＋ Add five random rungs','↶ 撤銷上一條':'↶ Undo last rung',

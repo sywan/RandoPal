@@ -1,8 +1,8 @@
-import {randomInt,shuffle,parseNames,makeGroups,planTeamMatches,makeTeamMatches,assignRoles,makeReviewCircuit,drawIdeaPair,makeBingoCard,fairTurnIndex,makeMixerRounds,seatAvailable,makeSeatGrid,seatNeighborIndices,chooseSeparatedSeats,assignSeats,assignSeatsByKey,extractGroupKey,seatGridRows,startBracket,completeBracket,advanceBracket,parseCsv,parseDelimited,makeRecordSet,serializeTsv,formatRecord} from './core.js';
+import {randomInt,shuffle,parseNames,makeGroups,planTeamMatches,makeTeamMatches,assignRoles,makeReviewCircuit,drawIdeaPair,makeBingoCard,fairTurnIndex,makeMixerRounds,seatAvailable,makeSeatGrid,seatNeighborIndices,chooseSeparatedSeats,assignSeats,assignSeatsByKey,extractGroupKey,seatGridRows,startBracket,completeBracket,advanceBracket,parseCsv,makeRecordSet,parseEditorRecords,serializeTsv,formatRecord} from './core.js';
 import {initialState,loadState,saveState} from './storage.js';
 import {namesFromXlsx} from './xlsx.js';
 import {LADDER_MAX_LANES,makeLadderSession,toggleRung,addRandomRung,traceLadder,lockLadder} from './ladder.js';
-import {setLanguage,getLanguage,t,translateStatic,translateImportError,uiText} from './i18n.js?v=23';
+import {setLanguage,getLanguage,t,translateStatic,translateImportError,uiText} from './i18n.js?v=24';
 
 const $=id=>document.getElementById(id);
 const state={data:null,page:'playground',mode:'pick',display:'slot',orderDisplay:'list',groupDisplay:'grid',pairDisplay:'grid',reviewDisplay:'grid',roundsDisplay:'grid',roleTargetKind:'person',turnTargetKind:'person',bracketTargetKind:'team',ladderTargetKind:'person',orderRevealIndex:0,groupRevealIndex:0,pairRevealIndex:0,reviewRevealIndex:0,roundsRevealIndex:0,groupMethod:'count',pairMethod:'size',order:[],groups:[],pairings:[],taskDraws:[],rolesAssigned:[],previousRoles:[],reviewRounds:[],roundsResult:[],turnWinnerIndex:null,mixerPairs:[],twistIndices:[],bingoRows:[],bingoMarks:new Set(),running:false,editingNew:false,editorSelection:new Set([0]),editorColumnsSignature:'',editorSingleColumnName:'姓名',importTable:null,lastWinner:null};
@@ -649,12 +649,7 @@ function exportSeatPng(){
 }
 async function copy(text){try{await navigator.clipboard.writeText(text);notify(t('copySuccess'))}catch{notify(t('copyError'))}}
 function editorData(){
-  const text=$('rosterText').value.trim();if(!text)return {columns:[t(({person:'nameColumn',team:'teamNameColumn',task:'taskColumn',role:'roleColumn',seat:'seatNameColumn',resource:'resourceColumn'})[$('rosterKind').value])],rows:[]};
-  if(text.includes('\t'))return makeRecordSet(parseDelimited(text,'\t'),true,getLanguage());
-  if(['task','role'].includes($('rosterKind').value))return {columns:[state.editorSingleColumnName],rows:text.split(/\r?\n/).map(value=>[value.trim()]).filter(row=>row[0])};
-  const lines=text.split(/\r?\n/).filter(Boolean);
-  if(lines.length>1&&lines[0].includes(','))return makeRecordSet(parseCsv(text),true,getLanguage());
-  return {columns:[state.editorSingleColumnName],rows:parseNames(text).map(name=>[name])};
+  return parseEditorRecords($('rosterText').value,{hasHeader:$('editorTextHasHeader').checked,defaultColumn:state.editorSingleColumnName,locale:getLanguage(),allowCsv:!['task','role'].includes($('rosterKind').value)||$('editorTextHasHeader').checked});
 }
 function renderFieldChoices(columns){
   const choices=columns.map((column,i)=>{const item=document.createElement('label');item.className='field-choice';const input=document.createElement('input');input.type='checkbox';input.checked=state.editorSelection.has(i);input.addEventListener('change',()=>{if(input.checked)state.editorSelection.add(i);else state.editorSelection.delete(i)});const span=document.createElement('span');span.textContent=column;item.append(input,span);return item});
@@ -664,9 +659,9 @@ function readEditorGroupKey(){return {enabled:$('groupKeyEnabled').checked,colum
 function renderGroupKeyPreview(data){
   $('groupKeyFields').hidden=$('rosterKind').value!=='person';
   if($('groupKeyFields').hidden)return;
-  const select=$('groupKeyColumn'),previous=select.dataset.preferred??select.value;delete select.dataset.preferred;
+  const select=$('groupKeyColumn'),previous=select.dataset.preferred??select.value,previousName=select.selectedOptions[0]?.textContent;delete select.dataset.preferred;
   select.replaceChildren(...data.columns.map((column,index)=>{const option=document.createElement('option');option.value=String(index);option.textContent=column;return option}));
-  select.value=data.columns[Number(previous)]!==undefined?previous:'0';
+  const matching=data.columns.indexOf(previousName);select.value=matching>=0?String(matching):data.columns[Number(previous)]!==undefined?previous:'0';
   const config=readEditorGroupKey();
   if(!config.enabled){setText('groupKeyPreview',t('groupKeyOff'));return}
   if(!Number.isInteger(config.start)||!Number.isInteger(config.end)||config.start<1||config.end<config.start){setText('groupKeyPreview',t('groupKeyInvalid'));return}
@@ -683,11 +678,12 @@ function renderEditorKind(){
 function openEditor(isNew=false,kind=currentKind(),rosterId=null){
   if(state.running)return;state.editingNew=isNew;const r=state.data.rosters.find(item=>item.id===rosterId)||rosterForKind(kind);state.editorRosterId=isNew?null:r.id;$('rosterKind').value=kind;$('rosterKind').disabled=!isNew;$('rosterNameInput').value=isNew?t(({person:'newRoster',team:'newTeamRoster',task:'newTaskRoster',role:'newRoleRoster',seat:'newSeatRoster',resource:'newResourceRoster'})[kind]):r.name;
   $('rosterText').value=isNew?'':r.columns.length===1?r.rows.map(row=>row[0]).join('\n'):serializeTsv(r.columns,r.rows);
+  $('editorTextHasHeader').checked=!isNew&&r.columns.length>1;
   state.editorSelection=new Set(isNew?[0]:r.displayColumns);state.editorSingleColumnName=isNew?t(({person:'nameColumn',team:'teamNameColumn',task:'taskColumn',role:'roleColumn',seat:'seatNameColumn',resource:'resourceColumn'})[kind]):r.columns[0];state.editorColumnsSignature=JSON.stringify(isNew?[state.editorSingleColumnName]:r.columns);state.importTable=null;$('firstRowHeader').checked=true;$('firstRowHeader').disabled=false;
   $('groupKeyEnabled').checked=!isNew&&Boolean(r.groupKey?.enabled);$('groupKeyStart').value=String(r.groupKey?.start||1);$('groupKeyEnd').value=String(r.groupKey?.end||1);$('groupKeyColumn').dataset.preferred=String(r.groupKey?.column||0);
   $('deleteRoster').hidden=isNew||state.data.rosters.filter(item=>item.kind===r.kind).length===1;renderEditorKind();updateEditorCount();$('rosterDialog').showModal();
 }
-function updateEditorCount(){const data=editorData(),signature=JSON.stringify(data.columns);if(signature!==state.editorColumnsSignature){state.editorSelection=new Set(defaultDisplay(data.columns,$('rosterKind').value));state.editorColumnsSignature=signature}setText('editorCount',t(({person:'editorCount',team:'editorTeamCount',task:'taskEditorCount',role:'roleEditorCount',seat:'seatEditorCount',resource:'resourceEditorCount'})[$('rosterKind').value],{rows:data.rows.length,columns:data.columns.length}));renderFieldChoices(data.columns);renderGroupKeyPreview(data)}
+function updateEditorCount(){const data=editorData(),signature=JSON.stringify(data.columns);if(signature!==state.editorColumnsSignature){const old=JSON.parse(state.editorColumnsSignature||'[]'),visibleNames=old.filter((_,i)=>state.editorSelection.has(i)),kept=data.columns.flatMap((name,i)=>visibleNames.includes(name)?[i]:[]);state.editorSelection=new Set(kept.length?kept:defaultDisplay(data.columns,$('rosterKind').value));state.editorColumnsSignature=signature}setText('editorCount',t(({person:'editorCount',team:'editorTeamCount',task:'taskEditorCount',role:'roleEditorCount',seat:'seatEditorCount',resource:'resourceEditorCount'})[$('rosterKind').value],{rows:data.rows.length,columns:data.columns.length}));$('insertHeaderRow').disabled=$('editorTextHasHeader').checked;renderFieldChoices(data.columns);renderGroupKeyPreview(data)}
 function saveEditor(event){
   event.preventDefault();const name=$('rosterNameInput').value.trim(),data=editorData();
   if(!name){notify(t('enterRosterName'));return}if(!data.rows.length){notify(t('needRow'));return}
@@ -722,7 +718,7 @@ function applyImportPreview(){
   if(!data.rows.length){$('rosterText').value='';updateEditorCount();notify(t('noDataRows'));return}
   state.editorSingleColumnName=data.columns[0];
   $('rosterText').value=data.columns.length===1?data.rows.map(row=>row[0]).join('\n'):serializeTsv(data.columns,data.rows);
-  state.editorSelection=new Set(defaultDisplay(data.columns,$('rosterKind').value));updateEditorCount();notify(t('importPreview',{rows:data.rows.length,columns:data.columns.length}));
+  $('editorTextHasHeader').checked=data.columns.length>1;state.editorSelection=new Set(defaultDisplay(data.columns,$('rosterKind').value));state.editorColumnsSignature=JSON.stringify(data.columns);updateEditorCount();notify(t('importPreview',{rows:data.rows.length,columns:data.columns.length}));
 }
 function updateProjectionButton(){const active=document.body.classList.contains('stage-view');$('openTab').firstChild.textContent=active?'↙ ':'↗ ';$('openTab').querySelector('span').textContent=active?t('backToNormal'):(uiText('投影模式'));$('openTab').title=t(active?'backToNormal':'switchProjection');$('openTab').setAttribute('aria-pressed',String(active))}
 function openTab(){
@@ -794,7 +790,7 @@ function bind(){
   $('revealOrderBtn').addEventListener('click',revealOrder);$('revealGroupBtn').addEventListener('click',revealGroup);$('revealPairBtn').addEventListener('click',revealPair);$('revealReviewBtn').addEventListener('click',revealReview);
   document.querySelectorAll('[data-group-method]').forEach(b=>b.addEventListener('click',()=>updateGroupMethod(b.dataset.groupMethod)));
   document.querySelectorAll('[data-pair-method]').forEach(b=>b.addEventListener('click',()=>updatePairMethod(b.dataset.pairMethod)));
-  $('rosterSelect').addEventListener('change',e=>selectRoster(e.target.value));$('addRoster').addEventListener('click',()=>openEditor(true));['editRoster','editRosterAside'].forEach(id=>$(id).addEventListener('click',()=>openEditor()));$('rosterForm').addEventListener('submit',saveEditor);$('rosterText').addEventListener('input',updateEditorCount);for(const id of ['groupKeyEnabled','groupKeyColumn','groupKeyStart','groupKeyEnd'])$(id).addEventListener('input',()=>renderGroupKeyPreview(editorData()));$('rosterKind').addEventListener('change',updateEditorCount);$('closeDialog').addEventListener('click',()=>$('rosterDialog').close());$('cancelDialog').addEventListener('click',()=>$('rosterDialog').close());$('deleteRoster').addEventListener('click',deleteRoster);$('importButton').addEventListener('click',()=>$('importFile').click());$('importFile').addEventListener('change',e=>importFile(e.target.files[0]));
+  $('rosterSelect').addEventListener('change',e=>selectRoster(e.target.value));$('addRoster').addEventListener('click',()=>openEditor(true));['editRoster','editRosterAside'].forEach(id=>$(id).addEventListener('click',()=>openEditor()));$('rosterForm').addEventListener('submit',saveEditor);$('rosterText').addEventListener('input',updateEditorCount);$('editorTextHasHeader').addEventListener('change',updateEditorCount);$('insertHeaderRow').addEventListener('click',()=>{const data=editorData();$('rosterText').value=serializeTsv(data.columns,data.rows);$('editorTextHasHeader').checked=true;updateEditorCount();$('rosterText').focus()});for(const id of ['groupKeyEnabled','groupKeyColumn','groupKeyStart','groupKeyEnd'])$(id).addEventListener('input',()=>renderGroupKeyPreview(editorData()));$('rosterKind').addEventListener('change',updateEditorCount);$('closeDialog').addEventListener('click',()=>$('rosterDialog').close());$('cancelDialog').addEventListener('click',()=>$('rosterDialog').close());$('deleteRoster').addEventListener('click',deleteRoster);$('importButton').addEventListener('click',()=>$('importFile').click());$('importFile').addEventListener('change',e=>importFile(e.target.files[0]));
   $('firstRowHeader').addEventListener('change',applyImportPreview);
   $('rosterKind').addEventListener('change',()=>{state.editorSingleColumnName=t(({person:'nameColumn',team:'teamNameColumn',task:'taskColumn',role:'roleColumn',seat:'seatNameColumn',resource:'resourceColumn'})[$('rosterKind').value]);state.editorColumnsSignature='';renderEditorKind();updateEditorCount()});
   $('pickBtn').addEventListener('click',()=>pick());$('excludePicked').addEventListener('change',drawWheel);$('resetPool').addEventListener('click',()=>{if(state.running)return;roster().picked=[];persist();renderStats();notify(t('resetDone'))});$('orderBtn').addEventListener('click',generateOrder);$('groupBtn').addEventListener('click',generateGroups);$('groupNumber').addEventListener('input',updateGroupHint);
