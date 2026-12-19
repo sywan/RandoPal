@@ -1,14 +1,15 @@
 import {randomInt,shuffle,parseNames,makeGroups,planTeamMatches,makeTeamMatches,assignRoles,makeReviewCircuit,drawIdeaPair,makeBingoCard,fairTurnIndex,makeMixerRounds,seatAvailable,makeSeatGrid,seatNeighborIndices,chooseSeparatedSeats,assignSeats,assignSeatsByKey,extractGroupKey,seatGridRows,startBracket,completeBracket,advanceBracket,parseCsv,makeRecordSet,parseEditorRecords,serializeTsv,splitFirstSpaceColumn,formatRecord} from './core.js';
-import {initialState,loadState,saveState,backupState} from './storage.js?v=2';
+import {initialState,loadState,saveState,backupState,isGeneratedSeatMap} from './storage.js?v=3';
 import {namesFromXlsx} from './xlsx.js';
 import {LADDER_MAX_LANES,makeLadderSession,toggleRung,addRandomRung,traceLadder,lockLadder} from './ladder.js';
-import {setLanguage,getLanguage,t,translateStatic,translateImportError,uiText} from './i18n.js?v=25';
+import {setLanguage,getLanguage,t,translateStatic,translateImportError,uiText} from './i18n.js?v=26';
 
 const $=id=>document.getElementById(id);
 const state={data:null,page:'playground',mode:'pick',display:'slot',orderDisplay:'list',groupDisplay:'grid',pairDisplay:'grid',reviewDisplay:'grid',roundsDisplay:'grid',roleTargetKind:'person',turnTargetKind:'person',bracketTargetKind:'team',ladderTargetKind:'person',orderRevealIndex:0,groupRevealIndex:0,pairRevealIndex:0,reviewRevealIndex:0,roundsRevealIndex:0,groupMethod:'count',pairMethod:'size',order:[],groups:[],pairings:[],taskDraws:[],rolesAssigned:[],previousRoles:[],reviewRounds:[],roundsResult:[],turnWinnerIndex:null,mixerPairs:[],twistIndices:[],bingoRows:[],bingoMarks:new Set(),running:false,editingNew:false,editorSelection:new Set([0]),editorColumnsSignature:'',editorSingleColumnName:'姓名',editorMode:'text',editorGrid:null,importTable:null,lastWinner:null};
 const categories=[{id:'quick',key:'quickCategory',modes:['pick','task']},{id:'plan',key:'planCategory',modes:['order','group','role','ladder']},{id:'exchange',key:'exchangeCategory',modes:['pair','review']},{id:'creative',key:'creativeCategory',modes:['mixer','twist','bingo']},{id:'fair',key:'fairCategory',modes:['rounds','turn']},{id:'space',key:'spaceCategory',modes:['seat','bracket']}];
 const activityMeta={pick:['✧','pickActivity','pickActivityHint','LUCKY PICK','pickTitle'],task:['▣','taskActivity','taskActivityHint','CHALLENGE DRAW','taskTitle'],order:['☷','orderActivity','orderActivityHint','RANDOM ORDER','orderTitle'],group:['♧','groupActivity','groupActivityHint','TEAM MAKER','groupTitle'],role:['✿','roleActivity','roleActivityHint','ROLE SHUFFLE','roleTitle'],pair:['⇄','pairActivity','pairActivityHint','TEAM MATCH','pairTitle'],review:['⟳','reviewActivity','reviewActivityHint','REVIEW CIRCUIT','reviewTitle'],mixer:['✣','mixerActivity','mixerActivityHint','IDEA MIXER','mixerTitle'],twist:['⚡','twistActivity','twistActivityHint','TWIST CARDS','twistTitleMain'],bingo:['▦','bingoActivity','bingoActivityHint','CONVERSATION BINGO','bingoTitle'],rounds:['↝','roundsActivity','roundsActivityHint','MIXER ROUNDS','roundsTitle'],turn:['◎','turnActivity','turnActivityHint','FAIR TURN','turnTitle'],seat:['▤','seatActivity','seatActivityHint','SEAT SHUFFLE','seatTitle'],bracket:['♜','bracketActivity','bracketActivityHint','BRACKET BUILDER','bracketTitle'],ladder:['╳','ladderActivity','ladderActivityHint','LADDER MATCH','ladderTitle']};
 const selectedKey={person:'selectedId',team:'selectedTeamId',task:'selectedTaskId',role:'selectedRoleId',seat:'selectedSeatId',resource:'selectedResourceId'};
+const demoRosterIds=new Set(initialState.rosters.map(r=>r.id));
 const progressFields=['display','orderDisplay','groupDisplay','pairDisplay','reviewDisplay','roundsDisplay','roleTargetKind','turnTargetKind','bracketTargetKind','ladderTargetKind','orderRevealIndex','groupRevealIndex','pairRevealIndex','reviewRevealIndex','roundsRevealIndex','groupMethod','pairMethod','order','groups','pairings','taskDraws','rolesAssigned','previousRoles','reviewRounds','roundsResult','turnWinnerIndex','mixerPairs','twistIndices','bingoRows','lastWinner'];
 const defaultProgress=Object.fromEntries(progressFields.map(key=>[key,structuredClone(state[key])]));
 const progressControls=['excludePicked','groupNumber','pairNumber','taskNoRepeat','reviewRounds','roundsSize','roundsCount','bingoSize','seatRule','seatKeyRule'];
@@ -129,6 +130,7 @@ function renderActivityBrowser(){
   }));
 }
 function renderRosterStudio(){
+  const generated=state.data.rosters.filter(isGeneratedSeatMap),cleanup=$('cleanupGeneratedSeats');cleanup.hidden=!generated.length;cleanup.textContent=t('cleanupGeneratedSeats',{count:generated.length});
   $('studioRosterList').replaceChildren(...state.data.rosters.map(r=>{
     const card=document.createElement('article');card.className='studio-card';
     const heading=document.createElement('div');heading.className='studio-card-head';
@@ -215,7 +217,11 @@ function renderRosterChoices(){
   setText('playRosterLabel',t(({person:'playPeopleRoster',team:'playTeamRoster',task:'playTaskRoster'})[currentKind()]||'playPeopleRoster'));
   $('rosterSelect').replaceChildren(...state.data.rosters.filter(r=>r.kind===currentKind()).map(r=>{const o=document.createElement('option');o.value=r.id;o.textContent=rosterName(r);return o}));
   $('rosterSelect').value=selected.id;
-  $('rosterList').replaceChildren(...state.data.rosters.filter(r=>!['demo-topics','demo-formats','demo-twists','demo-bingo','demo-seats','demo-resources'].includes(r.id)||r.id===selected.id||state.mode==='seat'&&r.id===state.data.selectedSeatId||state.mode==='ladder'&&r.id===state.data.selectedResourceId).map(r=>{const b=document.createElement('button');b.type='button';b.className='roster-item'+(r.id===selected.id?' active':'');b.textContent=({person:'',team:'⇄ ',task:'▣ ',role:'✿ ',seat:'▤ ',resource:'╳ '})[r.kind]+rosterName(r);b.title=t('manageRosterTitle');b.addEventListener('click',()=>{showPage('studio');document.querySelectorAll('.studio-card')[state.data.rosters.indexOf(r)]?.scrollIntoView({block:'nearest'});closeSidebarDrawer()});return b}));
+  const sidebarItem=r=>{const b=document.createElement('button');b.type='button';b.className='roster-item'+(r.id===selected.id?' active':'');b.textContent=({person:'',team:'⇄ ',task:'▣ ',role:'✿ ',seat:'▤ ',resource:'╳ '})[r.kind]+rosterName(r);b.title=t('manageRosterTitle');b.addEventListener('click',()=>{showPage('studio');document.querySelectorAll('.studio-card')[state.data.rosters.indexOf(r)]?.scrollIntoView({block:'nearest'});closeSidebarDrawer()});return b};
+  const samples=state.data.rosters.filter(r=>demoRosterIds.has(r.id));
+  $('rosterList').replaceChildren(...state.data.rosters.filter(r=>!demoRosterIds.has(r.id)&&!isGeneratedSeatMap(r)).map(sidebarItem));
+  $('sampleRosterList').replaceChildren(...samples.map(sidebarItem));
+  setText('sampleRosterSummary',t('sampleRosters',{count:samples.length}));
   $('roleDeckSelect').replaceChildren(...state.data.rosters.filter(r=>r.kind==='role').map(r=>{const option=document.createElement('option');option.value=r.id;option.textContent=rosterName(r);return option}));
   $('roleDeckSelect').value=rosterForKind('role').id;$('roleTargetKind').value=state.roleTargetKind;$('turnTargetKind').value=state.turnTargetKind;
   $('seatRosterSelect').replaceChildren(...state.data.rosters.filter(r=>r.kind==='seat').map(r=>{const option=document.createElement('option');option.value=r.id;option.textContent=rosterName(r);return option}));$('seatRosterSelect').value=rosterForKind('seat').id;$('bracketTargetKind').value=state.bracketTargetKind;
@@ -520,7 +526,9 @@ function syncSeatGridInputs(){
 function createSeatGrid(){
   const rows=Number($('seatGridRows').value),columns=Number($('seatGridColumns').value),grid=makeSeatGrid(rows,columns);
   if(!grid.length){notify(t('seatGridInvalid'));return}
-  const id=crypto.randomUUID();state.data.rosters.push({id,kind:'seat',name:t('generatedSeatMap',{rows,columns}),columns:[t('seatNameColumn')],rows:grid,layoutRows:rows,layoutColumns:columns,displayColumns:[0],picked:[]});
+  const current=rosterForKind('seat');let id;
+  if(isGeneratedSeatMap(current)){id=current.id;clearRelatedSessions(current);Object.assign(current,{name:t('generatedSeatMap',{rows,columns}),columns:[t('seatNameColumn')],rows:grid,layoutRows:rows,layoutColumns:columns,generatedSeatMap:true,displayColumns:[0],picked:[]})}
+  else{id=crypto.randomUUID();state.data.rosters.push({id,kind:'seat',name:t('generatedSeatMap',{rows,columns}),columns:[t('seatNameColumn')],rows:grid,layoutRows:rows,layoutColumns:columns,generatedSeatMap:true,displayColumns:[0],picked:[]})}
   state.data.selectedSeatId=id;persist();renderLocalized();notify(t('seatGridCreated',{count:grid.length}));
 }
 function renderSeatBoard(){
@@ -728,10 +736,20 @@ function saveEditor(event){
   if(!displayColumns.length){notify(t('needDisplayColumn'));return}
   persist();
   if(state.editingNew){const id=crypto.randomUUID(),kind=$('rosterKind').value;state.data.rosters.push({id,kind,name,...data,displayColumns,picked:[],...(groupKey?{groupKey}:{})});state.data[selectedKey[kind]]=id;const slot=kind==='task'?creativeSlot(state.mode):null;if(slot)state.data.creativeDecks[slot]=id;else if(kind==='task')state.data.selectedNormalTaskId=id;const activeMode=state.mode==='rounds'&&kind==='person'||state.mode==='turn'&&['person','team'].includes(kind)||state.mode==='seat'&&['person','seat'].includes(kind)||state.mode==='bracket'&&['person','team'].includes(kind)||state.mode==='ladder'&&['person','team','resource'].includes(kind);if(state.mode==='turn'&&activeMode)state.turnTargetKind=kind;if(state.mode==='bracket'&&activeMode)state.bracketTargetKind=kind;if(state.mode==='ladder'&&['person','team'].includes(kind))state.ladderTargetKind=kind;setMode(slot||activeMode?state.mode:({person:'group',team:'pair',task:'task',role:'role',seat:'seat',resource:'ladder'})[kind])}
-  else{const r=state.data.rosters.find(item=>item.id===state.editorRosterId);Object.assign(r,{name,...data,displayColumns,picked:[],...(groupKey?{groupKey}:{})});if(r.kind==='seat'&&r.layoutColumns)r.layoutRows=Math.ceil(r.rows.length/r.layoutColumns);clearRelatedSessions(r)}
+  else{const r=state.data.rosters.find(item=>item.id===state.editorRosterId);Object.assign(r,{name,...data,displayColumns,picked:[],...(groupKey?{groupKey}:{})});if(r.kind==='seat'){r.generatedSeatMap=false;if(r.layoutColumns)r.layoutRows=Math.ceil(r.rows.length/r.layoutColumns)}clearRelatedSessions(r)}
   clearResults();restoreProgress();persist();if($('rosterKind').value==='seat')syncSeatGridInputs();renderLocalized();$('rosterDialog').close();notify(t('rosterSaved'));
 }
-function clearRelatedSessions(r){delete state.data.rotationHistory[r.id];delete state.data.bracketSessions[r.id];for(const key of Object.keys(state.data.ladderSessions))if(key.split(':').includes(r.id))delete state.data.ladderSessions[key];for(const key of Object.keys(state.data.playProgress?.sessions||{}))if(JSON.parse(key).includes(r.id))delete state.data.playProgress.sessions[key];if(r.kind==='seat'){delete state.data.seatOverrides[r.id];clearSeatSessions(r.id)}if(r.kind==='person')delete state.data.seatSessions[r.id]}
+function clearRelatedSessions(r){delete state.data.rotationHistory[r.id];delete state.data.bracketSessions[r.id];for(const key of Object.keys(state.data.ladderSessions))if(key.split(':').includes(r.id))delete state.data.ladderSessions[key];for(const key of Object.keys(state.data.playProgress?.sessions||{})){try{if(JSON.parse(key).includes(r.id))delete state.data.playProgress.sessions[key]}catch{}}if(r.kind==='seat'){delete state.data.seatOverrides[r.id];clearSeatSessions(r.id)}if(r.kind==='person')delete state.data.seatSessions[r.id]}
+async function cleanupGeneratedSeats(){
+  const targets=state.data.rosters.filter(isGeneratedSeatMap);
+  if(!targets.length)return;
+  if(!confirm(t('confirmCleanupGeneratedSeats',{count:targets.length,names:targets.map(r=>r.name).join('、')})))return;
+  try{await backupState()}catch(error){console.warn('Could not back up seat maps',error);notify(t('cleanupBackupFailed'));return}
+  const ids=new Set(targets.map(r=>r.id));targets.forEach(clearRelatedSessions);
+  state.data.rosters=state.data.rosters.filter(r=>!ids.has(r.id));
+  if(ids.has(state.data.selectedSeatId))state.data.selectedSeatId=rosterForKind('seat').id;
+  syncSeatGridInputs();clearResults();persist();renderLocalized();notify(t('cleanupGeneratedDone',{count:targets.length}));
+}
 function deleteRoster(){const selected=state.data.rosters.find(r=>r.id===state.editorRosterId);if(state.data.rosters.filter(r=>r.kind===selected.kind).length===1)return;persist();state.data.rosters=state.data.rosters.filter(r=>r.id!==selected.id);clearRelatedSessions(selected);if(state.data[selectedKey[selected.kind]]===selected.id)state.data[selectedKey[selected.kind]]=state.data.rosters.find(r=>r.kind===selected.kind).id;if(selected.kind==='task'){if(state.data.selectedNormalTaskId===selected.id)state.data.selectedNormalTaskId=state.data.selectedTaskId;for(const slot of Object.keys(state.data.creativeDecks))if(state.data.creativeDecks[slot]===selected.id)state.data.creativeDecks[slot]=state.data.selectedTaskId}clearResults();restoreProgress();persist();renderLocalized();$('rosterDialog').close();notify(t('rosterDeleted'))}
 async function importFile(file){
   if(!file)return;
@@ -879,7 +897,7 @@ function bind(){
   $('exportLadder').addEventListener('click',()=>{const target=rosterForKind(state.ladderTargetKind),resources=rosterForKind('resource');downloadCsv(`${target.name}-${t('ladderFile')}.csv`,[...target.columns.map(column=>`${t('ladderDemandColumn')} · ${column}`),...resources.columns.map(column=>`${t('ladderResourceColumn')} · ${column}`)],ladderMatchRows().map(item=>[...item.target,...item.resource]))});
   $('openTab').addEventListener('click',openTab);$('homeLink').addEventListener('click',()=>showPage('playground'));
   $('rosterStudioLink').addEventListener('click',()=>showPage('studio'));$('ideasLink').addEventListener('click',()=>showPage('ideas'));
-  $('studioAdd').addEventListener('click',()=>openEditor(true));$('studioImport').addEventListener('click',()=>{openEditor(true);$('importFile').click()});
+  $('studioAdd').addEventListener('click',()=>openEditor(true));$('studioImport').addEventListener('click',()=>{openEditor(true);$('importFile').click()});$('cleanupGeneratedSeats').addEventListener('click',cleanupGeneratedSeats);
   document.querySelectorAll('[data-preset]').forEach(button=>button.addEventListener('click',()=>applyPreset(button.dataset.preset)));
   $('soundToggle').addEventListener('click',()=>{state.data.soundEnabled=!state.data.soundEnabled;persist();renderSound();if(state.data.soundEnabled)tone(659,.1)});
   let saveQueued=false;const scheduleSave=()=>{if(saveQueued)return;saveQueued=true;queueMicrotask(()=>{saveQueued=false;if(progressReady)persist()})};

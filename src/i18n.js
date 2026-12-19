@@ -336,6 +336,9 @@ Object.assign(staticEnglish,{
 });
 Object.assign(dynamicEnglish,{gridColumnName:'Column {number} name',gridRemoveColumn:'Remove column',gridRemoveColumnNumber:'Remove column {number}',gridRemoveRow:'Remove row',gridRemoveRowNumber:'Remove row {number}',gridCellLabel:'Row {row}, column {column}',gridSize:'{columns} columns · {rows} rows',gridSplitUnavailable:'Use this with one column when every row has a first value, a space, and a second value.',gridSplitDone:'Split at the first space. Other spaces remain in the second column.'});
 Object.assign(dynamicChinese,{gridColumnName:'第 {number} 欄名稱',gridRemoveColumn:'刪除欄位',gridRemoveColumnNumber:'刪除第 {number} 欄',gridRemoveRow:'刪除列',gridRemoveRowNumber:'刪除第 {number} 列',gridCellLabel:'第 {row} 列第 {column} 欄',gridSize:'{columns} 欄 · {rows} 列',gridSplitUnavailable:'此功能適用於單一欄位，且每列都有第一段、空格和第二段資料。',gridSplitDone:'已依第一個空格拆欄；後面的空格留在第二欄。'});
+Object.assign(staticEnglish,{'清理自動建立的座位圖':'Remove automatically created seat maps','RandoPal 版本 V0.74':'RandoPal version V0.74'});
+Object.assign(dynamicEnglish,{sampleRosters:'Sample rosters ({count})',cleanupGeneratedSeats:'Remove generated seat maps ({count})',confirmCleanupGeneratedSeats:'Close other RandoPal tabs first. Remove these {count} generated seat maps? A local backup will be made first. Custom and sample rosters stay.\n\n{names}',cleanupBackupFailed:'Could not back up the seat maps, so nothing was removed.',cleanupGeneratedDone:'Removed {count} generated seat maps. Custom and sample rosters remain.'});
+Object.assign(dynamicChinese,{sampleRosters:'示範名單（{count}）',cleanupGeneratedSeats:'清理自動建立的座位圖（{count}）',confirmCleanupGeneratedSeats:'請先關閉其他 RandoPal 分頁。要刪除這 {count} 份自動建立的座位圖嗎？程式會先做本機備份；自訂名單與示範名單會保留。\n\n{names}',cleanupBackupFailed:'無法備份座位圖，因此沒有刪除任何資料。',cleanupGeneratedDone:'已清理 {count} 份自動建立的座位圖；自訂與示範名單仍保留。'});
 export function translationCatalogComplete(){
   const source=Object.keys(dynamicChinese).sort();
   return LANGUAGES.every(({code})=>{

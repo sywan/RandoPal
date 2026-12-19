@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loadState,stateForStorage} from '../src/storage.js';
+import {loadState,stateForStorage,isGeneratedSeatMap} from '../src/storage.js';
 
 test('older person rosters gain a separate team roster without losing data',async()=>{
   const old={rosters:[{id:'class-a',name:'Class A',columns:['Student ID','Name'],rows:[['001','Alex']],displayColumns:[1],picked:[]}],selectedId:'class-a',soundEnabled:true};
@@ -56,4 +56,13 @@ test('unreadable saved JSON is backed up before the demo state is used',async()=
     assert.match(saved[0][0],/^randopal-backup-/);
     assert.equal(saved[0][1],'{broken');
   }finally{delete globalThis.localStorage}
+});
+test('only generated seat maps qualify for bulk cleanup',()=>{
+  assert.equal(isGeneratedSeatMap({id:'one',kind:'seat',name:'座位圖 8 列 × 6 行',layoutRows:8,layoutColumns:6}),true);
+  assert.equal(isGeneratedSeatMap({id:'old',kind:'seat',name:'座位圖 4 × 5',layoutRows:4,layoutColumns:5}),true);
+  assert.equal(isGeneratedSeatMap({id:'two',kind:'seat',name:'Seat map 10 rows × 7 columns',layoutRows:10,layoutColumns:7}),true);
+  assert.equal(isGeneratedSeatMap({id:'custom',kind:'seat',name:'期末考座位',layoutRows:8,layoutColumns:6}),false);
+  assert.equal(isGeneratedSeatMap({id:'edited',kind:'seat',name:'座位圖 8 列 × 6 行',layoutRows:8,layoutColumns:6,generatedSeatMap:false}),false);
+  assert.equal(isGeneratedSeatMap({id:'demo-seats',kind:'seat',name:'示範座位圖',layoutRows:3,layoutColumns:4}),false);
+  assert.equal(isGeneratedSeatMap({id:'class',kind:'person',name:'座位圖 8 列 × 6 行',layoutRows:8,layoutColumns:6}),false);
 });

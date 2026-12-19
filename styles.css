@@ -129,6 +129,7 @@ html,body{height:100%;overflow:hidden}
 .app-shell{height:100dvh;min-height:0;overflow:hidden;--sidebar-width:244px}
 .sidebar{position:relative;width:var(--sidebar-width);flex:0 0 var(--sidebar-width);height:100%;overflow:hidden;transition:width .2s,flex-basis .2s}
 .roster-list{min-height:0;overflow-y:auto}
+.sample-rosters{margin-top:10px;border-top:1px solid #e8f0f6;padding-top:8px;min-height:0;overflow-y:auto}.sample-rosters summary{list-style:none;cursor:pointer;padding:10px 13px;border-radius:10px;color:#7392ad;font-size:14px;font-weight:750}.sample-rosters summary::-webkit-details-marker{display:none}.sample-rosters summary::after{content:'›';float:right;font-size:19px;line-height:1;transition:transform .2s}.sample-rosters[open] summary::after{transform:rotate(90deg)}.sample-rosters summary:hover{background:#eef7ff;color:#2d7dc4}.sample-rosters .roster-list{padding-top:4px}
 .sidebar-resizer{position:absolute;right:0;top:0;bottom:0;width:9px;cursor:col-resize;touch-action:none;z-index:3;border-right:2px solid transparent}
 .sidebar-resizer:hover,.sidebar-resizer.dragging,.sidebar-resizer:focus-visible{border-right-color:#69afea;background:#eaf6ff80;outline:none}
 .app-shell.sidebar-collapsed .sidebar{width:0;flex-basis:0;padding:0;border:0}

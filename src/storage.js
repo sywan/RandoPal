@@ -15,6 +15,12 @@ export function stateForStorage(data){
   if(data.rememberProgress!==false)return data;
   return {...data,playProgress:null,lastMode:'pick',rotationHistory:{},seatOverrides:{},seatSessions:{},bracketSessions:{},ladderSessions:{},rosters:data.rosters.map(roster=>({...roster,picked:[]}))};
 }
+export function isGeneratedSeatMap(roster){
+  if(roster?.kind!=='seat'||roster.id==='demo-seats')return false;
+  if(roster.generatedSeatMap===false)return false;
+  if(roster.generatedSeatMap===true)return true;
+  return Number.isInteger(roster.layoutRows)&&Number.isInteger(roster.layoutColumns)&&/^(?:座位圖\s*\d+\s*(?:列\s*)?[×x]\s*\d+\s*(?:行)?|Seat map\s*\d+\s*(?:rows?\s*)?[×x]\s*\d+\s*(?:columns?)?)$/i.test(String(roster.name??'').trim());
+}
 const hasChromeStorage=typeof chrome!=='undefined'&&Boolean(chrome.storage?.local);
 export async function backupState(){
   const raw=hasChromeStorage?(await chrome.storage.local.get(KEY))[KEY]:localStorage.getItem(KEY);

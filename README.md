@@ -1,13 +1,13 @@
 # RandoPal
 
-**公開網頁版：V0.73**。Chrome V0.73 套件（manifest 版本 `0.73.0`）已可建立；商店安裝版須另行上傳、送審並發布才能更新。
+**公開網頁版：V0.74**。Chrome V0.74 套件（manifest 版本 `0.74.0`）已可建立；商店安裝版須另行上傳、送審並發布才能更新。
 
 RandoPal 提供六個情境類別、15 種隨機玩法。可匯入 CSV、TXT、XLSX，保留每一列的多欄資料，並選擇結果顯示哪些欄位。介面支援繁體中文和英文，頂部用「繁中 / EN」切換。每種玩法可在選擇前預覽說明，進入後也能點 i 查看操作方式。
 
 ## 兩種使用方式
 
 - [公開網頁版](https://sywan.github.io/RandoPal/)：在電腦或手機的現代瀏覽器開啟。GitHub Pages 使用 `.github/workflows/pages.yml`，從 `main` 分支挑選網頁所需檔案發布。
-- [Chrome 擴充功能 V0.73 套件](release/v0.73/chrome/README.md)：從工具列開啟，也可用投影模式。[下載可上傳的 ZIP](release/v0.73/chrome/RandoPal-chrome-v0.73.zip)。舊 ZIP 保留作備份。
+- [Chrome 擴充功能 V0.74 套件](release/v0.74/chrome/README.md)：從工具列開啟，也可用投影模式。[下載可上傳的 ZIP](release/v0.74/chrome/RandoPal-chrome-v0.74.zip)。舊 ZIP 保留作備份。
 
 兩者各自把名單、進度與偏好保存在使用者目前的瀏覽器，不會自動跨裝置同步。CSV／XLSX 可用於轉移名單。擴充功能隱私政策：[繁中 / English](https://sywan.github.io/RandoPal/privacy-policy.html)。
 
@@ -15,7 +15,7 @@ RandoPal 提供六個情境類別、15 種隨機玩法。可匯入 CSV、TXT、X
 
 在專案資料夾執行 `npm start`，本機開啟 `http://localhost:4173/`。執行 `npm test` 檢查核心與翻譯；執行 `npm run build:guide` 更新 [發布指南](deployment-guide.html)。推送 `main` 分支後，GitHub Pages 會重新發布網頁版。`npm run package` 會檢查網頁與 Chrome manifest 的版號一致後建立新 ZIP；舊版套件保留在各自的 `release/` 目錄。
 
-程式入口為 `index.html`；畫面在 `styles.css` 和 `src/app.js`，隨機與匯入邏輯在 `src/core.js`、`src/xlsx.js`，翻譯在 `src/i18n.js`。擴充功能使用 `manifest.json` 與 `_locales/`。詳細的翻譯維護方式見 [I18N.md](I18N.md)。Chrome V0.73 套件可用 `npm run package` 重建；更新既有商店項目的步驟見[發布說明](release/v0.73/chrome/README.md)。
+程式入口為 `index.html`；畫面在 `styles.css` 和 `src/app.js`，隨機與匯入邏輯在 `src/core.js`、`src/xlsx.js`，翻譯在 `src/i18n.js`。擴充功能使用 `manifest.json` 與 `_locales/`。詳細的翻譯維護方式見 [I18N.md](I18N.md)。Chrome V0.74 套件可用 `npm run package` 重建；更新既有商店項目的步驟見[發布說明](release/v0.74/chrome/README.md)。
 
 V0.57 新增「小組配對」：小組名單與個人名單分開保存，支援指定每對幾組或總配對數、配對總覽與逐對揭曉，以及 CSV／Excel 匯入。每列代表一個現有小組；配對時保留整列資料，結果可選擇顯示欄位，CSV 匯出保留所有欄位。當小組數不能整除時，配對數會調整以避免單獨一組。Chrome V0.55 套件維持原樣。
 
@@ -52,3 +52,5 @@ V0.73 新增逐欄、逐格的表格編輯，欄名與姓名可含空格。對�
 V0.71 將座位設定收進可展開區塊，折疊時保留名單、座位尺寸與規則摘要；安排座位後自動收起。座位玩法標題在內容捲動時保持可見，方便查看大型座位圖。
 
 V0.70 把每個玩法的名單選擇與編輯放進玩法卡片，投影模式也能操作；側欄名單改為進入名單工作室管理。個人名單可指定欄位及從 1 起算的字元範圍作為分群鍵，預覽各鍵值人數。座位冒險增加左右、前後、四鄰位、八鄰位，以及整行或整列的鍵值限制；既有留空規則仍可搭配。無法安排的成員會顯示在座位圖下方。
+
+V0.74 將側欄的示範資料收進「示範名單」展開區，只在側欄直接顯示自訂名單；自動建立的座位圖留在座位玩法與名單工作室選用，不再塞滿側欄。重複建立座位圖時會沿用目前自動建立的配置。名單工作室提供有備份的舊座位圖清理操作，只針對自動產生的座位圖，不動自訂與示範名單。
