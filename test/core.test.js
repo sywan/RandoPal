@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shuffle,makeGroups,planTeamMatches,makeTeamMatches,assignRoles,makeReviewCircuit,drawIdeaPair,makeBingoCard,fairTurnIndex,makeMixerRounds,seatAvailable,makeSeatGrid,seatNeighborIndices,chooseSeparatedSeats,assignSeats,assignSeatsByKey,extractGroupKey,seatGridRows,startBracket,makeBracketRound,completeBracket,advanceBracket,parseCsv,parseDelimited,namesFromRows,parseNames,makeRecordSet,parseEditorRecords,serializeTsv,splitFirstSpaceColumn,formatRecord} from '../src/core.js';
+import {shuffle,makeGroups,planTeamMatches,makeTeamMatches,assignRoles,makeReviewCircuit,drawIdeaPair,makeBingoCard,fairTurnIndex,makeMixerRounds,seatAvailable,makeSeatGrid,seatNeighborIndices,chooseSeparatedSeats,assignSeats,assignSeatsByKey,extractGroupKey,seatGridRows,startBracket,makeBracketRound,completeBracket,advanceBracket,parseCsv,parseDelimited,namesFromRows,parseNames,makeRecordSet,parseEditorRecords,serializeTsv,sortRecordRows,splitFirstSpaceColumn,formatRecord} from '../src/core.js';
 
 test('shuffling preserves all entries, including duplicate names',()=>{
   const input=['甲','甲','乙','丙'];
@@ -174,6 +174,25 @@ test('import header choice preserves or removes the first row as requested',()=>
   assert.deepEqual(makeRecordSet(table,false),{columns:['欄位 1','欄位 2'],rows:[['001','王小明'],['002','陳小華']]});
   assert.deepEqual(makeRecordSet(parseCsv('姓名\n王小明\n陳小華'),true),{columns:['姓名'],rows:[['王小明'],['陳小華']]});
   assert.deepEqual(makeRecordSet(parseCsv('王小明\n陳小華'),false),{columns:['欄位 1'],rows:[['王小明'],['陳小華']]});
+});
+test('a header typed with spaces cannot truncate later tab or CSV fields',()=>{
+  const rows=[['工商管理學系','B1343031','林士琳'],['資訊管理學系','B1227240','李嘉軒']];
+  const imported=makeRecordSet(rows,false);
+  assert.deepEqual(imported.rows,rows);
+  const tabText=`學系 學號 姓名\n${rows.map(row=>row.join('\t')).join('\n')}`;
+  const tabResult=parseEditorRecords(tabText,{hasHeader:true});
+  assert.equal(tabResult.columns.length,3);
+  assert.deepEqual(tabResult.rows,rows);
+  assert.deepEqual(parseEditorRecords(serializeTsv(tabResult.columns,tabResult.rows),{hasHeader:true}),tabResult);
+  const csvResult=parseEditorRecords(`學系 學號 姓名\n${rows.map(row=>row.join(',')).join('\n')}`,{hasHeader:true});
+  assert.deepEqual(csvResult.rows,rows);
+  assert.deepEqual(makeRecordSet([['學系'],...rows],true).rows,rows);
+});
+test('sorting a roster moves complete records and leaves blank cells last',()=>{
+  const rows=[['系所','B10','甲'],['系所','B2','乙'],['系所','','丙']];
+  assert.deepEqual(sortRecordRows(rows,1,'asc').map(row=>row[2]),['乙','甲','丙']);
+  assert.deepEqual(sortRecordRows(rows,1,'desc').map(row=>row[2]),['甲','乙','丙']);
+  assert.deepEqual(rows[0],['系所','B10','甲']);
 });
 test('editor recognizes newly added headers and columns without losing rows',()=>{
   const single=parseEditorRecords('王小明\n陳小華',{defaultColumn:'姓名'});

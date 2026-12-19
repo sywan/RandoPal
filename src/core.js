@@ -286,7 +286,9 @@ export function makeRecordSet(table,hasHeader=true,locale='zh-Hant'){
   if(!rows.length)return {columns:[nameLabel],rows:[]};
   const width=Math.max(...rows.map(row=>row.length));
   if(width===1){const values=(hasHeader?rows.slice(1):rows).map(row=>String(row[0]??'').trim()).filter(Boolean);return {columns:[hasHeader?String(rows[0][0]??'').trim()||nameLabel:columnLabel(1)],rows:values.map(value=>[value])}}
-  const rawHeaders=hasHeader?rows[0].map((value,i)=>String(value??'').trim()||columnLabel(i+1)):Array.from({length:width},(_,i)=>columnLabel(i+1));
+  // A pasted header may have fewer delimiters than its data rows. Never let
+  // that shorten the record width: the remaining fields still belong to rows.
+  const rawHeaders=Array.from({length:width},(_,i)=>hasHeader?String(rows[0][i]??'').trim()||columnLabel(i+1):columnLabel(i+1));
   const columns=rawHeaders.map((header,i)=>rawHeaders.slice(0,i).includes(header)?`${header} ${i+1}`:header);
   return {columns,rows:(hasHeader?rows.slice(1):rows).map(row=>Array.from({length:columns.length},(_,i)=>String(row[i]??'').trim())).filter(row=>row.some(Boolean))};
 }
@@ -294,7 +296,7 @@ export function parseEditorRecords(text,{hasHeader=false,defaultColumn='姓名',
   const source=String(text??'').trim();
   if(!source)return {columns:[defaultColumn],rows:[]};
   const lines=source.split(/\r?\n/).filter(Boolean);
-  const table=source.includes('\t')?parseDelimited(source,'\t'):allowCsv&&lines[0]?.includes(',')?parseCsv(source):lines.map(value=>[value.trim()]);
+  const table=source.includes('\t')?parseDelimited(source,'\t'):allowCsv&&lines.some(line=>line.includes(','))?parseCsv(source):lines.map(value=>[value.trim()]);
   if(hasHeader)return makeRecordSet(table,true,locale);
   if(table.every(row=>row.length===1))return {columns:[defaultColumn],rows:table.map(row=>[String(row[0]??'').trim()]).filter(row=>row[0])};
   return makeRecordSet(table,false,locale);
@@ -302,6 +304,14 @@ export function parseEditorRecords(text,{hasHeader=false,defaultColumn='姓名',
 export function serializeTsv(columns,rows){
   const quote=value=>{const s=String(value??'');return /[\t\r\n"]/.test(s)?`"${s.replaceAll('"','""')}"`:s};
   return [columns,...rows].map(row=>row.map(quote).join('\t')).join('\n');
+}
+export function sortRecordRows(rows,column,direction='asc',locale='zh-Hant'){
+  const collator=new Intl.Collator(locale,{numeric:true,sensitivity:'base'});
+  return [...rows].sort((left,right)=>{
+    const a=String(left[column]??'').trim(),b=String(right[column]??'').trim();
+    if(!a||!b)return !a&&!b?0:!a?1:-1;
+    return collator.compare(a,b)*(direction==='desc'?-1:1);
+  });
 }
 export function splitFirstSpaceColumn(data,locale='zh-Hant'){
   if(data.columns.length!==1)return null;
