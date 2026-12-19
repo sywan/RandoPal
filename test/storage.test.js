@@ -47,3 +47,13 @@ test('malformed saved roster and progress are contained without dropping valid n
     assert.equal(state.playProgress,null);
   }finally{delete globalThis.localStorage}
 });
+test('unreadable saved JSON is backed up before the demo state is used',async()=>{
+  const saved=[];
+  globalThis.localStorage={getItem:()=>'{broken',setItem:(key,value)=>saved.push([key,value])};
+  try{
+    const state=await loadState();
+    assert.equal(state.selectedId,'demo');
+    assert.match(saved[0][0],/^randopal-backup-/);
+    assert.equal(saved[0][1],'{broken');
+  }finally{delete globalThis.localStorage}
+});

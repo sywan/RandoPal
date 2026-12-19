@@ -61,6 +61,7 @@ export async function loadState(){
       return data;
     }
   }catch(error){console.warn('Could not load saved data',error)}
+  try{await backupState()}catch(error){console.warn('Could not back up unreadable saved data',error)}
   return structuredClone(initialState);
 }
 export async function saveState(data){
