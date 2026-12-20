@@ -354,6 +354,7 @@ Object.assign(dynamicEnglish,{gridRowActions:'Rows',gridAppendColumn:'Add a colu
 Object.assign(dynamicChinese,{gridRowActions:'列',gridAppendColumn:'在最後一欄後新增欄位',deleteRosterAction:'刪除',deleteRosterNamed:'刪除名單「{name}」',confirmDeleteRoster:'要刪除「{name}」嗎？程式會先建立本機備份，再刪除這份名單及相關遊戲進度。',deleteBackupFailed:'無法備份名單，因此沒有刪除任何資料。'});
 Object.assign(staticEnglish,{'＋ 在最後新增欄位':'＋ Add column at end','RandoPal 版本 V0.76':'RandoPal version V0.76'});
 Object.assign(staticEnglish,{'RandoPal 版本 V0.77':'RandoPal version V0.77'});
+Object.assign(staticEnglish,{'RandoPal 版本 V0.78':'RandoPal version V0.78'});
 export function translationCatalogComplete(){
   const source=Object.keys(dynamicChinese).sort();
   return LANGUAGES.every(({code})=>{

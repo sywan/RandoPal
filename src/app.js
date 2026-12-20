@@ -2,7 +2,7 @@ import {randomInt,shuffle,parseNames,makeGroups,planTeamMatches,makeTeamMatches,
 import {initialState,loadState,saveState,backupState,isGeneratedSeatMap} from './storage.js?v=3';
 import {namesFromXlsx} from './xlsx.js';
 import {LADDER_MAX_LANES,makeLadderSession,toggleRung,addRandomRung,traceLadder,lockLadder} from './ladder.js';
-import {setLanguage,getLanguage,t,translateStatic,translateImportError,uiText} from './i18n.js?v=29';
+import {setLanguage,getLanguage,t,translateStatic,translateImportError,uiText} from './i18n.js?v=30';
 
 const $=id=>document.getElementById(id);
 const state={data:null,page:'playground',mode:'pick',display:'slot',orderDisplay:'list',groupDisplay:'grid',pairDisplay:'grid',reviewDisplay:'grid',roundsDisplay:'grid',roleTargetKind:'person',turnTargetKind:'person',bracketTargetKind:'team',ladderTargetKind:'person',orderRevealIndex:0,groupRevealIndex:0,pairRevealIndex:0,reviewRevealIndex:0,roundsRevealIndex:0,groupMethod:'count',pairMethod:'size',order:[],groups:[],pairings:[],taskDraws:[],rolesAssigned:[],previousRoles:[],reviewRounds:[],roundsResult:[],turnWinnerIndex:null,mixerPairs:[],twistIndices:[],bingoRows:[],bingoMarks:new Set(),running:false,editingNew:false,editorSelection:new Set([0]),editorColumnsSignature:'',editorSingleColumnName:'姓名',editorMode:'text',editorGrid:null,editorProtectedData:null,importTable:null,lastWinner:null};
@@ -16,7 +16,7 @@ const progressControls=['excludePicked','groupNumber','pairNumber','taskNoRepeat
 let toastTimer;
 let audioContext;
 let seatDownloadUrl=null,seatDownloadSession=null;
-let seatMovePerson=null,seatMovePlans=new Map(),seatPointer=null,seatSuppressClick=false;
+let seatMovePerson=null,seatMovePlans=new Map(),seatPointer=null,seatSuppressClick=false,seatDragGhost=null,seatScrollFrame=0;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const idlePal=reducedMotion?'icons/guga-pal-hd.png':'icons/guga-pal-web-v056.webp?v=2';
 function tone(frequency,duration=.07,delay=0,volume=.035){
@@ -536,10 +536,42 @@ function createSeatGrid(){
 }
 function clearSeatMove(){
   seatMovePerson=null;seatMovePlans.clear();
+  cancelAnimationFrame(seatScrollFrame);seatScrollFrame=0;seatDragGhost?.remove();seatDragGhost=null;
   for(const cell of $('seatBoard').children)cell.classList.remove('move-source','move-valid','move-invalid','move-hover');
   $('seatBoard').classList.remove('moving');
 }
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&seatMovePerson!==null)clearSeatMove()});
+function seatDragTarget(x,y){
+  const board=$('seatBoard'),cell=document.elementFromPoint(x,y)?.closest('.seat-cell');
+  return cell&&board.contains(cell)?cell:null;
+}
+function updateSeatDragVisual(){
+  if(!seatPointer?.dragging)return;
+  const {x,y}=seatPointer,board=$('seatBoard'),target=seatDragTarget(x,y);
+  for(const cell of board.children)cell.classList.toggle('move-hover',cell===target);
+  if(!seatDragGhost)return;
+  seatDragGhost.classList.toggle('allowed',Boolean(target&&seatMovePlans.get(Number(target.dataset.seat))));
+  seatDragGhost.classList.toggle('denied',Boolean(target&&!seatMovePlans.get(Number(target.dataset.seat))));
+  seatDragGhost.style.left=`${Math.max(8,Math.min(x+18,innerWidth-seatDragGhost.offsetWidth-8))}px`;
+  seatDragGhost.style.top=`${y>innerHeight-95?y-seatDragGhost.offsetHeight-18:y+18}px`;
+}
+function scrollSeatDrag(){
+  if(!seatPointer?.dragging){seatScrollFrame=0;return}
+  const {x,y}=seatPointer,board=$('seatBoard'),content=document.querySelector('.content'),viewport=content?.getBoundingClientRect();
+  const edgeSpeed=(value,min,max)=>value<min+64?-Math.min(22,(min+64-value)*.35):value>max-64?Math.min(22,(value-max+64)*.35):0;
+  if(viewport&&content.scrollHeight>content.clientHeight)content.scrollTop+=edgeSpeed(y,viewport.top,viewport.bottom);
+  else if(document.scrollingElement.scrollHeight>innerHeight)window.scrollBy(0,edgeSpeed(y,0,innerHeight));
+  const bounds=board.getBoundingClientRect();
+  if(y>=bounds.top&&y<=bounds.bottom&&board.scrollWidth>board.clientWidth)board.scrollLeft+=edgeSpeed(x,bounds.left,bounds.right);
+  if(x>=bounds.left&&x<=bounds.right&&board.scrollHeight>board.clientHeight)board.scrollTop+=edgeSpeed(y,bounds.top,bounds.bottom);
+  updateSeatDragVisual();seatScrollFrame=requestAnimationFrame(scrollSeatDrag);
+}
+function showSeatDragGhost(person,source){
+  const people=rosterForKind('person'),seats=rosterForKind('seat'),ghost=document.createElement('div');
+  ghost.className='seat-drag-ghost';ghost.setAttribute('aria-hidden','true');
+  const sparkle=document.createElement('span'),text=document.createElement('span');sparkle.textContent='✦';text.textContent=`${label(people.rows[person],people)} · ${label(seats.rows[source],seats)}`;
+  ghost.append(sparkle,text);document.body.append(ghost);seatDragGhost=ghost;updateSeatDragVisual();
+}
 function startSeatMove(person){
   const people=rosterForKind('person'),seats=rosterForKind('seat'),session=seatSession(people,seats);
   if(!session?.assignments?.some(item=>item.person===person))return;
@@ -596,27 +628,28 @@ function renderSeatBoard(){
   }));
   board.onpointerdown=event=>{
     const cell=event.target.closest('.seat-cell');if(!cell||cell.dataset.person===undefined||event.button!==0)return;
-    seatPointer={id:event.pointerId,x:event.clientX,y:event.clientY,person:Number(cell.dataset.person),dragging:false};
+    seatPointer={id:event.pointerId,x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,person:Number(cell.dataset.person),source:Number(cell.dataset.seat),dragging:false};
   };
   board.onpointermove=event=>{
     if(!seatPointer||seatPointer.id!==event.pointerId)return;
-    if(!seatPointer.dragging&&Math.hypot(event.clientX-seatPointer.x,event.clientY-seatPointer.y)>7){
+    seatPointer.x=event.clientX;seatPointer.y=event.clientY;
+    if(!seatPointer.dragging&&Math.hypot(event.clientX-seatPointer.startX,event.clientY-seatPointer.startY)>7){
       seatPointer.dragging=true;startSeatMove(seatPointer.person);board.setPointerCapture(event.pointerId);
+      showSeatDragGhost(seatPointer.person,seatPointer.source);seatScrollFrame=requestAnimationFrame(scrollSeatDrag);
     }
     if(!seatPointer.dragging)return;
-    event.preventDefault();for(const cell of board.children)cell.classList.remove('move-hover');
-    const target=document.elementFromPoint(event.clientX,event.clientY)?.closest('.seat-cell');
-    if(target&&board.contains(target))target.classList.add('move-hover');
+    event.preventDefault();updateSeatDragVisual();
   };
   board.onpointerup=event=>{
     if(!seatPointer||seatPointer.id!==event.pointerId)return;
     const dragged=seatPointer.dragging;seatPointer=null;if(!dragged)return;
-    const target=document.elementFromPoint(event.clientX,event.clientY)?.closest('.seat-cell');
-    if(!target||!board.contains(target)){notify(t('seatMoveBlocked'));clearSeatMove()}
+    const target=seatDragTarget(event.clientX,event.clientY);
+    if(!target){notify(t('seatMoveBlocked'));clearSeatMove()}
     else if(!finishSeatMove(Number(target.dataset.seat)))clearSeatMove();
     seatSuppressClick=true;setTimeout(()=>seatSuppressClick=false,0);
   };
   board.onpointercancel=()=>{seatPointer=null;clearSeatMove()};
+  board.onlostpointercapture=()=>{if(seatPointer?.dragging){seatPointer=null;clearSeatMove()}};
   const unseated=(session?.unseated||[]).map(i=>label(people.rows[i],people));$('seatUnseated').replaceChildren(...(unseated.length?[(()=>{const heading=document.createElement('b');heading.textContent=t('seatUnseated',{count:unseated.length});return heading})(),...unseated.map(name=>{const item=document.createElement('span');item.textContent=name;return item})]:session?[(()=>{const item=document.createElement('span');item.textContent=t('seatEveryone');return item})()]:[]));
   setText('seatHint',t('seatHint',{open,people:people.rows.length})+(session&&rule!=='none'?' '+t('seatSpacingResult',{assigned:session.assignments.length,capacity:session.capacity}):'')+(session?.keyRule&&session.keyRule!=='none'?' '+t('seatKeyResult',{assigned:session.assignments.length,unseated:session.unseated.length}):'')+(session?' '+t('seatMoveInstruction'):''));$('copySeat').disabled=!session?.assignments?.length;$('exportSeat').disabled=false;
 }
