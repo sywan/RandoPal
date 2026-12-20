@@ -354,7 +354,11 @@ Object.assign(dynamicEnglish,{gridRowActions:'Rows',gridAppendColumn:'Add a colu
 Object.assign(dynamicChinese,{gridRowActions:'列',gridAppendColumn:'在最後一欄後新增欄位',deleteRosterAction:'刪除',deleteRosterNamed:'刪除名單「{name}」',confirmDeleteRoster:'要刪除「{name}」嗎？程式會先建立本機備份，再刪除這份名單及相關遊戲進度。',deleteBackupFailed:'無法備份名單，因此沒有刪除任何資料。'});
 Object.assign(staticEnglish,{'＋ 在最後新增欄位':'＋ Add column at end','RandoPal 版本 V0.76':'RandoPal version V0.76'});
 Object.assign(staticEnglish,{'RandoPal 版本 V0.77':'RandoPal version V0.77'});
-Object.assign(staticEnglish,{'RandoPal 版本 V0.78':'RandoPal version V0.78'});
+Object.assign(staticEnglish,{'RandoPal 版本 V0.79':'RandoPal version V0.79','↶ 上一步':'↶ Undo'});
+Object.assign(dynamicEnglish,{seatUndoSteps:'↶ Undo ({count})',seatUndoDone:'Previous seating state restored.'});
+Object.assign(dynamicChinese,{seatUndoSteps:'↶ 上一步（{count}）',seatUndoDone:'已還原上一個座位狀態。'});
+Object.assign(dynamicEnglish,{seatHelp:dynamicEnglish.seatHelp+' Use Undo below the seat map to restore up to 10 changes, including seat availability, reshuffles, and manual moves.'});
+Object.assign(dynamicChinese,{seatHelp:dynamicChinese.seatHelp+' 座位圖下方的「上一步」可逐步復原最近 10 次座位切換、重排與手動移位。'});
 export function translationCatalogComplete(){
   const source=Object.keys(dynamicChinese).sort();
   return LANGUAGES.every(({code})=>{

@@ -21,19 +21,20 @@ test('older person rosters gain a separate team roster without losing data',asyn
     assert.equal(state.rosters.find(r=>r.id===state.selectedResourceId).kind,'resource');
     assert.deepEqual(state.seatOverrides,{});
     assert.deepEqual(state.seatSessions,{});
+    assert.deepEqual(state.seatUndo,{});
     assert.deepEqual(state.bracketSessions,{});
     assert.deepEqual(state.ladderSessions,{});
     assert.equal(state.soundEnabled,true);
   }finally{delete globalThis.localStorage}
 });
 test('turning off progress persistence keeps rosters but omits all game sessions',()=>{
-  const data={rememberProgress:false,lastMode:'bracket',playProgress:{sessions:{sample:{order:[1]}}},rosters:[{id:'class-a',rows:[['Alex']],picked:[0]}],rotationHistory:{a:{turns:[0]}},seatOverrides:{a:{0:false}},seatSessions:{a:{b:{assignments:[]}}},bracketSessions:{a:[[]]},ladderSessions:{a:{locked:true}}};
+  const data={rememberProgress:false,lastMode:'bracket',playProgress:{sessions:{sample:{order:[1]}}},rosters:[{id:'class-a',rows:[['Alex']],picked:[0]}],rotationHistory:{a:{turns:[0]}},seatOverrides:{a:{0:false}},seatSessions:{a:{b:{assignments:[]}}},seatUndo:{b:[{rule:'none',keyRule:'none',sessions:{},overrides:null}]},bracketSessions:{a:[[]]},ladderSessions:{a:{locked:true}}};
   const saved=stateForStorage(data);
   assert.deepEqual(saved.rosters[0].rows,[['Alex']]);
   assert.deepEqual(saved.rosters[0].picked,[]);
   assert.equal(saved.playProgress,null);
   assert.equal(saved.lastMode,'pick');
-  for(const key of ['rotationHistory','seatOverrides','seatSessions','bracketSessions','ladderSessions'])assert.deepEqual(saved[key],{});
+  for(const key of ['rotationHistory','seatOverrides','seatSessions','seatUndo','bracketSessions','ladderSessions'])assert.deepEqual(saved[key],{});
   assert.deepEqual(data.rosters[0].picked,[0]);
 });
 test('malformed saved roster and progress are contained without dropping valid names',async()=>{

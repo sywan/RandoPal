@@ -1,13 +1,13 @@
 # RandoPal
 
-**公開網頁版：V0.78**。Chrome V0.78 套件（manifest 版本 `0.78.0`）已備妥；商店安裝版需另行上傳並通過審核才會更新。
+**公開網頁版：V0.79**。Chrome V0.79 套件（manifest 版本 `0.79.0`）已備妥；商店安裝版需另行上傳並通過審核才會更新。
 
 RandoPal 提供六個情境類別、15 種隨機玩法。可匯入 CSV、TXT、XLSX，保留每一列的多欄資料，並選擇結果顯示哪些欄位。介面支援繁體中文和英文，頂部用「繁中 / EN」切換。每種玩法可在選擇前預覽說明，進入後也能點 i 查看操作方式。
 
 ## 兩種使用方式
 
 - [公開網頁版](https://sywan.github.io/RandoPal/)：在電腦或手機的現代瀏覽器開啟。GitHub Pages 使用 `.github/workflows/pages.yml`，從 `main` 分支挑選網頁所需檔案發布。
-- [Chrome 擴充功能 V0.78 套件](release/v0.78/chrome/README.md)：從工具列開啟，也可用投影模式。[下載可上傳的 ZIP](release/v0.78/chrome/RandoPal-chrome-v0.78.zip)。舊 ZIP 保留作備份。
+- [Chrome 擴充功能 V0.79 套件](release/v0.79/chrome/README.md)：從工具列開啟，也可用投影模式。[下載可上傳的 ZIP](release/v0.79/chrome/RandoPal-chrome-v0.79.zip)。舊 ZIP 保留作備份。
 
 兩者各自把名單、進度與偏好保存在使用者目前的瀏覽器，不會自動跨裝置同步。CSV／XLSX 可用於轉移名單。擴充功能隱私政策：[繁中 / English](https://sywan.github.io/RandoPal/privacy-policy.html)。
 
@@ -15,7 +15,7 @@ RandoPal 提供六個情境類別、15 種隨機玩法。可匯入 CSV、TXT、X
 
 在專案資料夾執行 `npm start`，本機開啟 `http://localhost:4173/`。執行 `npm test` 檢查核心與翻譯；執行 `npm run build:guide` 更新 [發布指南](deployment-guide.html)。推送 `main` 分支後，GitHub Pages 會重新發布網頁版。`npm run package` 會檢查網頁與 Chrome manifest 的版號一致後建立新 ZIP；舊版套件保留在各自的 `release/` 目錄。
 
-程式入口為 `index.html`；畫面在 `styles.css` 和 `src/app.js`，隨機與匯入邏輯在 `src/core.js`、`src/xlsx.js`，翻譯在 `src/i18n.js`。擴充功能使用 `manifest.json` 與 `_locales/`。詳細的翻譯維護方式見 [I18N.md](I18N.md)。Chrome V0.78 套件可用 `npm run package` 重建；更新既有商店項目的步驟見[發布說明](release/v0.78/chrome/README.md)。
+程式入口為 `index.html`；畫面在 `styles.css` 和 `src/app.js`，隨機與匯入邏輯在 `src/core.js`、`src/xlsx.js`，翻譯在 `src/i18n.js`。擴充功能使用 `manifest.json` 與 `_locales/`。詳細的翻譯維護方式見 [I18N.md](I18N.md)。Chrome V0.79 套件可用 `npm run package` 重建；更新既有商店項目的步驟見[發布說明](release/v0.79/chrome/README.md)。
 
 V0.57 新增「小組配對」：小組名單與個人名單分開保存，支援指定每對幾組或總配對數、配對總覽與逐對揭曉，以及 CSV／Excel 匯入。每列代表一個現有小組；配對時保留整列資料，結果可選擇顯示欄位，CSV 匯出保留所有欄位。當小組數不能整除時，配對數會調整以避免單獨一組。Chrome V0.55 套件維持原樣。
 
@@ -62,3 +62,5 @@ V0.76 將名單表格欄寬與列高收緊，列的插入／刪除固定在左�
 V0.77 讓座位冒險在隨機安排後可直接拖曳成員，或點選成員與目標座位微調。綠框表示可放、紅框表示違反座位間距或分群規則；目標有人時會交換或重新安排受影響的成員，維持原本的入座人數。結果繼續保存在本機，匯出內容反映微調後的座位。
 
 V0.78 拖曳時新增跟隨指標的成員浮層與落點顏色回饋；指標靠近座位圖或主要內容邊緣時會自動捲動，方便在長座位圖中跨列移動。
+
+V0.79 為座位冒險加入最近 10 步復原。誤觸座位、重設、重新安排或手動移位後，可按「上一步」逐步回到先前座位；開啟本機進度記錄時，重新進入同一台裝置也能繼續復原。

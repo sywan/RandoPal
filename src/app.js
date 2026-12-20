@@ -1,8 +1,9 @@
 import {randomInt,shuffle,parseNames,makeGroups,planTeamMatches,makeTeamMatches,assignRoles,makeReviewCircuit,drawIdeaPair,makeBingoCard,fairTurnIndex,makeMixerRounds,seatAvailable,makeSeatGrid,seatNeighborIndices,chooseSeparatedSeats,assignSeats,assignSeatsByKey,extractGroupKey,seatGridRows,moveSeatAssignment,startBracket,completeBracket,advanceBracket,parseCsv,parseDelimited,makeRecordSet,parseEditorRecords,serializeTsv,sortRecordRows,splitFirstSpaceColumn,formatRecord} from './core.js?v=3';
-import {initialState,loadState,saveState,backupState,isGeneratedSeatMap} from './storage.js?v=3';
+import {initialState,loadState,saveState,backupState,isGeneratedSeatMap} from './storage.js?v=4';
+import {captureSeatState,recordSeatState,restorePreviousSeatState} from './seat-history.js?v=1';
 import {namesFromXlsx} from './xlsx.js';
 import {LADDER_MAX_LANES,makeLadderSession,toggleRung,addRandomRung,traceLadder,lockLadder} from './ladder.js';
-import {setLanguage,getLanguage,t,translateStatic,translateImportError,uiText} from './i18n.js?v=30';
+import {setLanguage,getLanguage,t,translateStatic,translateImportError,uiText} from './i18n.js?v=31';
 
 const $=id=>document.getElementById(id);
 const state={data:null,page:'playground',mode:'pick',display:'slot',orderDisplay:'list',groupDisplay:'grid',pairDisplay:'grid',reviewDisplay:'grid',roundsDisplay:'grid',roleTargetKind:'person',turnTargetKind:'person',bracketTargetKind:'team',ladderTargetKind:'person',orderRevealIndex:0,groupRevealIndex:0,pairRevealIndex:0,reviewRevealIndex:0,roundsRevealIndex:0,groupMethod:'count',pairMethod:'size',order:[],groups:[],pairings:[],taskDraws:[],rolesAssigned:[],previousRoles:[],reviewRounds:[],roundsResult:[],turnWinnerIndex:null,mixerPairs:[],twistIndices:[],bingoRows:[],bingoMarks:new Set(),running:false,editingNew:false,editorSelection:new Set([0]),editorColumnsSignature:'',editorSingleColumnName:'姓名',editorMode:'text',editorGrid:null,editorProtectedData:null,importTable:null,lastWinner:null};
@@ -17,6 +18,7 @@ let toastTimer;
 let audioContext;
 let seatDownloadUrl=null,seatDownloadSession=null;
 let seatMovePerson=null,seatMovePlans=new Map(),seatPointer=null,seatSuppressClick=false,seatDragGhost=null,seatScrollFrame=0;
+let seatRenderedSettings=null;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const idlePal=reducedMotion?'icons/guga-pal-hd.png':'icons/guga-pal-web-v056.webp?v=2';
 function tone(frequency,duration=.07,delay=0,volume=.035){
@@ -521,6 +523,16 @@ function generateTurn(){
 }
 function saveSeatSession(session){const people=rosterForKind('person'),seats=rosterForKind('seat');state.data.seatSessions[people.id]??={};state.data.seatSessions[people.id][seats.id]=session}
 function clearSeatSessions(seatId){for(const sessions of Object.values(state.data.seatSessions))delete sessions[seatId]}
+function recordSeatUndo(settings=seatRenderedSettings){
+  const seatId=rosterForKind('seat').id,rule=settings?.seatId===seatId?settings.rule:$('seatRule').value,keyRule=settings?.seatId===seatId?settings.keyRule:$('seatKeyRule').value;
+  recordSeatState(state.data,seatId,captureSeatState(state.data,seatId,rule,keyRule));
+}
+function undoSeatChange(){
+  const seatId=rosterForKind('seat').id,snapshot=restorePreviousSeatState(state.data,seatId);
+  if(!snapshot)return;
+  $('seatRule').value=snapshot.rule;$('seatKeyRule').value=snapshot.keyRule;
+  persist();renderSeatBoard();renderContext();renderStats();notify(t('seatUndoDone'));
+}
 function syncSeatGridInputs(){
   const seats=rosterForKind('seat'),columns=seats.layoutColumns||4;
   $('seatGridColumns').value=String(Math.min(16,columns));
@@ -594,6 +606,7 @@ function finishSeatMove(target){
   if(session.assignments.find(item=>item.person===seatMovePerson).seat===target){clearSeatMove();return true}
   const before=new Map(session.assignments.map(item=>[item.person,item.seat]));
   const moved=plan.filter(item=>before.get(item.person)!==item.seat).length;
+  recordSeatUndo();
   session.assignments=plan;saveSeatSession(session);clearSeatMove();persist();renderSeatBoard();renderContext();notify(t('seatMoveDone',{count:moved}));return true;
 }
 function renderSeatBoard(){
@@ -622,7 +635,7 @@ function renderSeatBoard(){
       if(seatSuppressClick)return;
       if(seatMovePerson!==null){finishSeatMove(i);return}
       if(occupant.has(i)){startSeatMove(occupant.get(i));return}
-      seatOverrides(seats)[i]=!available;clearSeatSessions(seats.id);persist();renderSeatBoard();renderContext();renderStats();
+      recordSeatUndo();seatOverrides(seats)[i]=!available;clearSeatSessions(seats.id);persist();renderSeatBoard();renderContext();renderStats();
     });
     return cell;
   }));
@@ -652,6 +665,9 @@ function renderSeatBoard(){
   board.onlostpointercapture=()=>{if(seatPointer?.dragging){seatPointer=null;clearSeatMove()}};
   const unseated=(session?.unseated||[]).map(i=>label(people.rows[i],people));$('seatUnseated').replaceChildren(...(unseated.length?[(()=>{const heading=document.createElement('b');heading.textContent=t('seatUnseated',{count:unseated.length});return heading})(),...unseated.map(name=>{const item=document.createElement('span');item.textContent=name;return item})]:session?[(()=>{const item=document.createElement('span');item.textContent=t('seatEveryone');return item})()]:[]));
   setText('seatHint',t('seatHint',{open,people:people.rows.length})+(session&&rule!=='none'?' '+t('seatSpacingResult',{assigned:session.assignments.length,capacity:session.capacity}):'')+(session?.keyRule&&session.keyRule!=='none'?' '+t('seatKeyResult',{assigned:session.assignments.length,unseated:session.unseated.length}):'')+(session?' '+t('seatMoveInstruction'):''));$('copySeat').disabled=!session?.assignments?.length;$('exportSeat').disabled=false;
+  const undoCount=state.data.seatUndo?.[seats.id]?.length||0;
+  $('undoSeat').disabled=!undoCount;setText('undoSeat',t('seatUndoSteps',{count:undoCount}));
+  seatRenderedSettings={seatId:seats.id,rule:$('seatRule').value,keyRule:$('seatKeyRule').value};
 }
 function generateSeats(){
   const seats=rosterForKind('seat'),people=rosterForKind('person'),open=seats.rows.flatMap((_,i)=>seatOpen(seats,i)?[i]:[]);if(!people.rows.length||!open.length){notify(t('seatNeed'));return}
@@ -659,6 +675,7 @@ function generateSeats(){
   const keyRule=$('seatKeyRule').value,keys=people.rows.map(row=>extractGroupKey(row,people.groupKey));
   if(keyRule!=='none'&&(!people.groupKey?.enabled||keys.some(key=>!key))){notify(t('seatKeySetup'));return}
   const result=keyRule==='none'?assignSeats(people.rows.length,candidates):assignSeatsByKey(keys,candidates,seats.layoutColumns||4,seats.rows.length,keyRule);
+  recordSeatUndo();
   saveSeatSession({...result,rule,keyRule,capacity:candidates.length});persist();shuffleSound();renderSeatBoard();renderContext();palSays(t('seatPal'));
   $('seatSettings').open=false;
 }
@@ -905,7 +922,7 @@ function saveEditor(event){
   else{const r=state.data.rosters.find(item=>item.id===state.editorRosterId);Object.assign(r,{name,...data,displayColumns,picked:[],...(groupKey?{groupKey}:{})});if(r.kind==='seat'){r.generatedSeatMap=false;if(r.layoutColumns)r.layoutRows=Math.ceil(r.rows.length/r.layoutColumns)}clearRelatedSessions(r)}
   clearResults();restoreProgress();persist();if($('rosterKind').value==='seat')syncSeatGridInputs();renderLocalized();$('rosterDialog').close();notify(t('rosterSaved'));
 }
-function clearRelatedSessions(r){delete state.data.rotationHistory[r.id];delete state.data.bracketSessions[r.id];for(const key of Object.keys(state.data.ladderSessions))if(key.split(':').includes(r.id))delete state.data.ladderSessions[key];for(const key of Object.keys(state.data.playProgress?.sessions||{})){try{if(JSON.parse(key).includes(r.id))delete state.data.playProgress.sessions[key]}catch{}}if(r.kind==='seat'){delete state.data.seatOverrides[r.id];clearSeatSessions(r.id)}if(r.kind==='person')delete state.data.seatSessions[r.id]}
+function clearRelatedSessions(r){delete state.data.rotationHistory[r.id];delete state.data.bracketSessions[r.id];for(const key of Object.keys(state.data.ladderSessions))if(key.split(':').includes(r.id))delete state.data.ladderSessions[key];for(const key of Object.keys(state.data.playProgress?.sessions||{})){try{if(JSON.parse(key).includes(r.id))delete state.data.playProgress.sessions[key]}catch{}}if(r.kind==='seat'){delete state.data.seatOverrides[r.id];delete state.data.seatUndo?.[r.id];clearSeatSessions(r.id)}if(r.kind==='person'){delete state.data.seatSessions[r.id];state.data.seatUndo={}}}
 async function cleanupGeneratedSeats(){
   const targets=state.data.rosters.filter(isGeneratedSeatMap);
   if(!targets.length)return;
@@ -1002,7 +1019,7 @@ function clearCurrentGame(){
     case 'bingo':state.bingoRows=[];state.bingoMarks.clear();break;
     case 'rounds':rotationFor(rosterForKind('person')).mixer=[];state.roundsRevealIndex=0;break;
     case 'turn':rotationFor(rosterForKind(state.turnTargetKind)).turns=[];state.turnWinnerIndex=null;break;
-    case 'seat':{const people=rosterForKind('person'),seats=rosterForKind('seat');delete state.data.seatSessions[people.id]?.[seats.id];delete state.data.seatOverrides[seats.id];break}
+    case 'seat':{const people=rosterForKind('person'),seats=rosterForKind('seat');recordSeatUndo();delete state.data.seatSessions[people.id]?.[seats.id];delete state.data.seatOverrides[seats.id];break}
     case 'bracket':delete state.data.bracketSessions[r.id];break;
     case 'ladder':delete state.data.ladderSessions[ladderKey()];break;
   }
@@ -1041,7 +1058,12 @@ function bind(){
   $('reviewBtn').addEventListener('click',generateReview);$('reviewRounds').addEventListener('input',()=>{clearReview();renderStats()});
   $('roundsBtn').addEventListener('click',generateRounds);$('resetRounds').addEventListener('click',()=>{rotationFor(rosterForKind('person')).mixer=[];state.roundsRevealIndex=0;persist();renderRoundsResult();renderContext();notify(t('roundsReset'))});$('revealRoundsBtn').addEventListener('click',()=>{state.roundsRevealIndex++;renderRoundsResult();tone(659,.1)});
   $('turnBtn').addEventListener('click',generateTurn);$('turnTargetKind').addEventListener('change',event=>{state.turnTargetKind=event.target.value;state.turnWinnerIndex=null;renderLocalized()});$('resetTurn').addEventListener('click',()=>{rotationFor(rosterForKind(state.turnTargetKind)).turns=[];persist();renderTurnResult();renderContext();notify(t('turnReset'))});
-  $('seatBtn').addEventListener('click',generateSeats);$('seatRosterSelect').addEventListener('change',event=>{state.data.selectedSeatId=event.target.value;syncSeatGridInputs();persist();renderSeatBoard();renderStats();renderContext()});$('createSeatGrid').addEventListener('click',createSeatGrid);$('editSeatRoster').addEventListener('click',()=>openEditor(false,'seat'));for(const id of ['seatRule','seatKeyRule'])$(id).addEventListener('change',()=>{const seats=rosterForKind('seat');clearSeatSessions(seats.id);persist();renderSeatBoard();renderContext();renderStats()});$('resetSeatBlocks').addEventListener('click',()=>{const seats=rosterForKind('seat');delete state.data.seatOverrides[seats.id];clearSeatSessions(seats.id);persist();renderSeatBoard();renderStats();renderContext();notify(t('seatReset'))});
+  $('seatBtn').addEventListener('click',generateSeats);
+  $('undoSeat').addEventListener('click',undoSeatChange);
+  $('seatRosterSelect').addEventListener('change',event=>{state.data.selectedSeatId=event.target.value;syncSeatGridInputs();persist();renderSeatBoard();renderStats();renderContext()});
+  $('createSeatGrid').addEventListener('click',createSeatGrid);$('editSeatRoster').addEventListener('click',()=>openEditor(false,'seat'));
+  for(const id of ['seatRule','seatKeyRule'])$(id).addEventListener('change',()=>{const seats=rosterForKind('seat');recordSeatUndo();clearSeatSessions(seats.id);persist();renderSeatBoard();renderContext();renderStats()});
+  $('resetSeatBlocks').addEventListener('click',()=>{const seats=rosterForKind('seat');recordSeatUndo();delete state.data.seatOverrides[seats.id];clearSeatSessions(seats.id);persist();renderSeatBoard();renderStats();renderContext();notify(t('seatReset'))});
   $('seatExportFormat').addEventListener('change',renderSeatBoard);
   $('bracketBtn').addEventListener('click',generateBracket);$('bracketTargetKind').addEventListener('change',event=>{state.bracketTargetKind=event.target.value;renderLocalized()});$('resetBracket').addEventListener('click',()=>{delete state.data.bracketSessions[rosterForKind(state.bracketTargetKind).id];persist();renderBracketResult();renderContext();notify(t('bracketReset'))});
   $('ladderTargetKind').addEventListener('change',event=>{state.ladderTargetKind=event.target.value;renderLocalized()});$('ladderResourceSelect').addEventListener('change',event=>{persist();state.data.selectedResourceId=event.target.value;restoreProgress();persist();renderLocalized()});$('newLadderResources').addEventListener('click',()=>openEditor(true,'resource'));$('editLadderResources').addEventListener('click',()=>openEditor(false,'resource'));
