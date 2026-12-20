@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shuffle,makeGroups,planTeamMatches,makeTeamMatches,assignRoles,makeReviewCircuit,drawIdeaPair,makeBingoCard,fairTurnIndex,makeMixerRounds,seatAvailable,makeSeatGrid,seatNeighborIndices,chooseSeparatedSeats,assignSeats,assignSeatsByKey,extractGroupKey,seatGridRows,startBracket,makeBracketRound,completeBracket,advanceBracket,parseCsv,parseDelimited,namesFromRows,parseNames,makeRecordSet,parseEditorRecords,serializeTsv,sortRecordRows,splitFirstSpaceColumn,formatRecord} from '../src/core.js';
+import {shuffle,makeGroups,planTeamMatches,makeTeamMatches,assignRoles,makeReviewCircuit,drawIdeaPair,makeBingoCard,fairTurnIndex,makeMixerRounds,seatAvailable,makeSeatGrid,seatNeighborIndices,chooseSeparatedSeats,assignSeats,assignSeatsByKey,extractGroupKey,seatGridRows,validSeatAssignments,moveSeatAssignment,startBracket,makeBracketRound,completeBracket,advanceBracket,parseCsv,parseDelimited,namesFromRows,parseNames,makeRecordSet,parseEditorRecords,serializeTsv,sortRecordRows,splitFirstSpaceColumn,formatRecord} from '../src/core.js';
 
 test('shuffling preserves all entries, including duplicate names',()=>{
   const input=['甲','甲','乙','丙'];
@@ -86,6 +86,25 @@ test('seat shuffle respects availability and accounts for people without seats',
   assert.equal(result.unseated.length,2);
   assert.deepEqual([...result.assignments.map(item=>item.person),...result.unseated].sort((a,b)=>a-b),[0,1,2,3,4]);
   assert.deepEqual(result.assignments.map(item=>item.seat).sort((a,b)=>a-b),[0,2,4]);
+});
+test('manual seat moves preserve occupants and reject impossible spacing',()=>{
+  const original=[{person:0,seat:0},{person:1,seat:2}],available=[0,1,2];
+  assert.equal(moveSeatAssignment(original,0,1,available,3,3,'horizontal'),null);
+  assert.deepEqual(original,[{person:0,seat:0},{person:1,seat:2}]);
+  const swapped=moveSeatAssignment(original,0,2,available,3,3,'horizontal');
+  assert.deepEqual(new Map(swapped.map(({person,seat})=>[person,seat])),new Map([[0,2],[1,0]]));
+  assert.ok(validSeatAssignments(swapped,available,3,3,'horizontal'));
+  assert.equal(moveSeatAssignment(original,0,1,[0,2],3,3,'none'),null);
+});
+test('manual seat moves honor grouping and retain the seated count',()=>{
+  const original=[{person:0,seat:0},{person:1,seat:1},{person:2,seat:3}];
+  const available=[0,1,2,3],keys=['A','B','A'];
+  const moved=moveSeatAssignment(original,0,2,available,2,4,'none','horizontal',keys);
+  assert.ok(moved);
+  assert.equal(moved.length,original.length);
+  assert.equal(moved.find(item=>item.person===0).seat,2);
+  assert.ok(validSeatAssignments(moved,available,2,4,'none','horizontal',keys));
+  assert.equal(moveSeatAssignment(original,0,2,[0,1,3],2,4,'none','horizontal',keys),null);
 });
 test('seat spacing rules keep neighboring seats empty and report overflow',()=>{
   const available=Array.from({length:9},(_,i)=>i);

@@ -218,6 +218,71 @@ export function assignSeatsByKey(keys,availableIndices,columns,total,rule){
   const seated=new Set(best.map(item=>item.person));
   return {assignments:best,unseated:keys.map((_,index)=>index).filter(index=>!seated.has(index))};
 }
+export function validSeatAssignments(assignments,availableIndices,columns,total,spacingRule='none',keyRule='none',keys=[]){
+  const available=new Set(availableIndices),occupied=new Map(),people=new Set();
+  for(const {person,seat} of assignments){
+    if(!Number.isInteger(person)||people.has(person)||!available.has(seat)||occupied.has(seat))return false;
+    people.add(person);occupied.set(seat,person);
+  }
+  for(const {person,seat} of assignments){
+    if(seatNeighborIndices(seat,columns,total,spacingRule).some(other=>occupied.has(other)))return false;
+    if(keyRule==='none')continue;
+    const key=keys[person];if(!key)return false;
+    const row=Math.floor(seat/columns),column=seat%columns;
+    for(const [other,neighbor] of occupied){
+      if(other===seat)continue;
+      const otherRow=Math.floor(other/columns),otherColumn=other%columns;
+      if(keyRule==='rowBands'&&row===otherRow&&key!==keys[neighbor])return false;
+      if(keyRule==='columnBands'&&column===otherColumn&&key!==keys[neighbor])return false;
+      if(keyRule==='rowBands'&&Math.abs(row-otherRow)===1&&key===keys[neighbor])return false;
+      if(keyRule==='columnBands'&&Math.abs(column-otherColumn)===1&&key===keys[neighbor])return false;
+    }
+    if(!['rowBands','columnBands'].includes(keyRule)&&seatNeighborIndices(seat,columns,total,keyRule).some(other=>occupied.has(other)&&keys[occupied.get(other)]===key))return false;
+  }
+  return true;
+}
+function seatFits(placed,person,seat,columns,total,spacingRule,keyRule,keys){
+  const row=Math.floor(seat/columns),column=seat%columns;
+  const spaced=new Set(seatNeighborIndices(seat,columns,total,spacingRule));
+  const keyNeighbors=keyRule==='none'?null:new Set(seatNeighborIndices(seat,columns,total,keyRule));
+  for(const item of placed){
+    if(item.seat===seat||spaced.has(item.seat))return false;
+    if(keyRule==='none')continue;
+    const otherRow=Math.floor(item.seat/columns),otherColumn=item.seat%columns;
+    if(keyRule==='rowBands'&&((row===otherRow&&keys[person]!==keys[item.person])||(Math.abs(row-otherRow)===1&&keys[person]===keys[item.person])))return false;
+    if(keyRule==='columnBands'&&((column===otherColumn&&keys[person]!==keys[item.person])||(Math.abs(column-otherColumn)===1&&keys[person]===keys[item.person])))return false;
+    if(keyNeighbors.has(item.seat)&&keys[person]===keys[item.person])return false;
+  }
+  return true;
+}
+// Keep the dragged person fixed. Prefer the existing layout; only reshuffle people
+// whose old places no longer fit. Never reduce the number of seated people.
+export function moveSeatAssignment(assignments,person,target,availableIndices,columns,total,spacingRule='none',keyRule='none',keys=[]){
+  if(!assignments.some(item=>item.person===person)||!availableIndices.includes(target))return null;
+  const source=assignments.find(item=>item.person===person).seat;
+  if(source===target)return assignments.map(item=>({...item}));
+  const displaced=assignments.find(item=>item.seat===target)?.person;
+  const direct=assignments.map(item=>({person:item.person,seat:item.person===person?target:item.person===displaced?source:item.seat}));
+  if(validSeatAssignments(direct,availableIndices,columns,total,spacingRule,keyRule,keys))return direct;
+  const others=assignments.filter(item=>item.person!==person),available=[...new Set(availableIndices)].filter(seat=>seat!==target);
+  for(let attempt=0;attempt<32;attempt++){
+    const placed=[{person,seat:target}],pending=[];
+    const order=attempt===0?[...others]:shuffle(others);
+    for(const item of order){
+      if(item.seat!==target&&seatFits(placed,item.person,item.seat,columns,total,spacingRule,keyRule,keys))placed.push({...item});
+      else pending.push(item.person);
+    }
+    for(const next of pending){
+      const old=others.find(item=>item.person===next).seat;
+      const choices=[source,old,...shuffle(available)].filter((seat,index,list)=>list.indexOf(seat)===index&&!placed.some(item=>item.seat===seat));
+      const seat=choices.find(value=>seatFits(placed,next,value,columns,total,spacingRule,keyRule,keys));
+      if(seat===undefined)break;
+      placed.push({person:next,seat});
+    }
+    if(placed.length===assignments.length&&validSeatAssignments(placed,availableIndices,columns,total,spacingRule,keyRule,keys))return placed;
+  }
+  return null;
+}
 export function seatGridRows(seats,columns,assignments,people,personLabel){
   const occupied=new Map(assignments.map(({seat,person})=>[seat,person]));
   const rows=[];

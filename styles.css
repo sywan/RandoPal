@@ -362,6 +362,12 @@ footer{margin:18px 0 6px}
 #seatPanel .seat-unseated{margin:5px 0}
 #seatPanel .seat-cell.spacing-reserved{background:#f0f7fd;border-color:#d1e4f1;color:#7295b1}
 #seatPanel .seat-cell.spacing-reserved small{color:#86a4bb}
+#seatPanel .seat-cell[data-person]{cursor:grab;touch-action:none}
+#seatPanel .seat-cell[data-person]:active{cursor:grabbing}
+#seatPanel .seat-board.moving .seat-cell.move-valid{border-color:#37a66c;background:#e9f9ef;box-shadow:inset 0 0 0 2px #a9e4bd}
+#seatPanel .seat-board.moving .seat-cell.move-invalid{border-color:#dc6a6a;background:#fff0f0;box-shadow:inset 0 0 0 2px #f3c1c1}
+#seatPanel .seat-board.moving .seat-cell.move-source{border-color:#287fc1;background:#e5f3ff;box-shadow:inset 0 0 0 2px #9ed0f1}
+#seatPanel .seat-board.moving .seat-cell.move-hover{outline:3px solid currentColor;outline-offset:-4px}
 .stage-view #seatPanel .panel-description{display:none}
 .stage-view #seatPanel .seat-cell{min-height:clamp(58px,7.5vh,90px);padding:7px}
 .stage-view #seatPanel .seat-cell b{font-size:clamp(15px,1.4vw,21px)}

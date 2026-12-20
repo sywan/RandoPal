@@ -286,6 +286,14 @@ Object.assign(dynamicChinese,{
 });
 Object.assign(dynamicEnglish,{seatExportNeedResult:'Shuffle seats first, then export the result.',seatDownloadReady:'Download requested: {filename}. If it did not start, use the link below.'});
 Object.assign(dynamicChinese,{seatExportNeedResult:'請先隨機安排座位，再匯出結果。',seatDownloadReady:'已送出下載：{filename}。若未開始下載，請點下方連結。'});
+Object.assign(dynamicEnglish,{
+  seatMoveTitle:'Drag to move or click to select a person',seatMoveInstruction:'Drag a person to adjust seats, or tap the person and then a destination.',seatMovePick:'Moving {person}. Green seats are allowed; red seats break the rules. Drag or tap a destination.',seatMoveBlocked:'That move would break the seat spacing or group rule.',seatMoveDone:'Seat adjusted. {count} person(s) moved; all rules still hold.'
+});
+Object.assign(dynamicChinese,{
+  seatMoveTitle:'拖曳移動，或點一下選取成員',seatMoveInstruction:'拖曳成員微調座位，或先點選成員再點目標座位。',seatMovePick:'正在移動 {person}。綠色可放、紅色違反規則；拖曳或點選目標座位。',seatMoveBlocked:'這樣移動會違反座位間距或分群規則。',seatMoveDone:'座位已微調，移動 {count} 位；所有規則仍符合。'
+});
+dynamicEnglish.seatHelp+=' After shuffling, drag an occupied seat or click a person, then choose a destination. Green targets are valid; red targets would break the rules. If the destination is occupied, RandoPal swaps or reassigns affected people while keeping the same number seated.';
+dynamicChinese.seatHelp+=' 安排後可拖曳已入座成員，或先點選成員再選目標座位；綠色可放、紅色違規。目標有人時會交換或重新安排受影響的人，且維持原本入座人數。';
 Object.assign(staticEnglish,{
   '文字區第一列是欄位標題':'First text row contains column names',
   '＋ 插入目前欄位標題':'＋ Insert current column names',
@@ -345,6 +353,7 @@ Object.assign(staticEnglish,{'直接編輯儲存格；欄名可在最上方修�
 Object.assign(dynamicEnglish,{gridRowActions:'Rows',gridAppendColumn:'Add a column after the last column',deleteRosterAction:'Delete',deleteRosterNamed:'Delete roster {name}',confirmDeleteRoster:'Delete “{name}”? A local backup will be created first. This roster and its game progress will be removed.',deleteBackupFailed:'Could not back up this roster, so nothing was deleted.'});
 Object.assign(dynamicChinese,{gridRowActions:'列',gridAppendColumn:'在最後一欄後新增欄位',deleteRosterAction:'刪除',deleteRosterNamed:'刪除名單「{name}」',confirmDeleteRoster:'要刪除「{name}」嗎？程式會先建立本機備份，再刪除這份名單及相關遊戲進度。',deleteBackupFailed:'無法備份名單，因此沒有刪除任何資料。'});
 Object.assign(staticEnglish,{'＋ 在最後新增欄位':'＋ Add column at end','RandoPal 版本 V0.76':'RandoPal version V0.76'});
+Object.assign(staticEnglish,{'RandoPal 版本 V0.77':'RandoPal version V0.77'});
 export function translationCatalogComplete(){
   const source=Object.keys(dynamicChinese).sort();
   return LANGUAGES.every(({code})=>{
