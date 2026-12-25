@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#eaf7ff">
-  <title>RandoPal · 讓隨機變得有趣</title>
+  <title>RandoPal · 隨機拍檔</title>
   <link rel="icon" href="icons/pal.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=40">
   <script type="module" src="src/app.js?v=48"></script>
@@ -13,7 +13,7 @@
   <div id="bootError" class="boot-error" hidden role="alert"><strong>RandoPal 啟動時發生錯誤</strong><p>您的本機名單尚未被刪除。</p><a href="repair.html">開啟修復工具</a></div>
   <div class="app-shell">
     <aside class="sidebar" aria-label="側邊欄">
-      <div class="brand"><img src="icons/pal.svg" alt=""><div><strong>RandoPal</strong><span>你的隨機好夥伴</span></div></div>
+      <div class="brand"><img src="icons/pal.svg" alt=""><div><strong>RandoPal · 隨機拍檔</strong><span>你的隨機好夥伴</span></div></div>
       <div class="side-section-label">工作空間</div>
       <button class="side-link active" type="button" id="homeLink"><span>✦</span> 隨機遊樂場</button>
       <button class="side-link" type="button" id="rosterStudioLink"><span>▦</span> 名單工作室</button>
@@ -59,7 +59,7 @@
         </section>
         <section class="hub-page hidden" id="rosterStudio"><div class="hub-heading"><span class="eyebrow muted">ROSTER STUDIO</span><h2>名單工作室</h2><p>把常用名單整理好，每次玩都能立刻選用。匯入 CSV、Excel 或貼上多欄資料，也能指定結果要顯示哪些欄位。</p></div><div class="hub-actions"><button type="button" class="primary-button" id="studioAdd">＋ 新增名單</button><button type="button" class="secondary-button" id="studioImport">⇧ 匯入檔案</button><button type="button" class="secondary-button" id="cleanupGeneratedSeats" hidden>清理自動建立的座位圖</button></div><div id="studioRosterList" class="studio-grid"></div></section>
         <section class="hub-page hidden" id="ideasLab"><div class="hub-heading"><span class="eyebrow muted">PLAY IDEAS</span><h2>玩法靈感</h2><p>同一份名單，可以玩出不同節奏。選一張情境卡，就會替你切換到適合的玩法。</p></div><div class="idea-grid"><button type="button" class="idea-card" data-preset="warmup"><span class="idea-icon">✦</span><b>暖場點名</b><small>跑馬燈抽出下一位，適合快速問答。</small><em>開啟跑馬燈 →</em></button><button type="button" class="idea-card" data-preset="wheel"><span class="idea-icon">◉</span><b>幸運轉盤</b><small>讓每個名字都上轉盤，適合全場一起期待。</small><em>開啟轉盤 →</em></button><button type="button" class="idea-card" data-preset="cards"><span class="idea-icon">▣</span><b>神祕翻牌</b><small>挑一張牌揭曉幸運兒，適合小驚喜。</small><em>開啟翻牌 →</em></button><button type="button" class="idea-card" data-preset="present"><span class="idea-icon">☷</span><b>報告順序</b><small>先排好順序，再逐位揭曉出場者。</small><em>開啟逐位揭曉 →</em></button><button type="button" class="idea-card" data-preset="teams"><span class="idea-icon">♧</span><b>破冰組隊</b><small>平均分組，逐組揭曉新隊友。</small><em>開啟智慧分組 →</em></button><button type="button" class="idea-card" data-preset="peer"><span class="idea-icon">⇄</span><b>小組互評</b><small>將現有小組配對，互相交流或審查作品。</small><em>開啟小組配對 →</em></button><button type="button" class="idea-card" data-preset="challenge"><span class="idea-icon">▣</span><b>任務盲盒</b><small>抽出下一個任務，替活動加入驚喜。</small><em>開啟任務盲盒 →</em></button><button type="button" class="idea-card" data-preset="roles"><span class="idea-icon">✿</span><b>角色輪盤</b><small>把主持、記錄等角色隨機分派。</small><em>開啟角色輪盤 →</em></button><button type="button" class="idea-card" data-preset="circuit"><span class="idea-icon">⟳</span><b>互評巡迴</b><small>安排多輪不重複的小組互評路線。</small><em>開啟互評巡迴 →</em></button><button type="button" class="idea-card" data-preset="mixer"><span class="idea-icon">✣</span><b>創意混搭</b><small>主題加形式，碰撞一個新點子。</small><em>開啟創意混搭 →</em></button><button type="button" class="idea-card" data-preset="twist"><span class="idea-icon">⚡</span><b>驚喜事件卡</b><small>活動中途加入一個意外條件。</small><em>開啟驚喜事件卡 →</em></button><button type="button" class="idea-card" data-preset="bingo"><span class="idea-icon">▦</span><b>話題賓果</b><small>用話題卡促成交流，完成一條線。</small><em>開啟話題賓果 →</em></button><button type="button" class="idea-card" data-preset="rounds"><span class="idea-icon">↝</span><b>換桌交流</b><small>跨輪換桌，讓大家盡量遇到新搭檔。</small><em>開啟換桌交流 →</em></button><button type="button" class="idea-card" data-preset="turn"><span class="idea-icon">◎</span><b>公平輪值</b><small>優先選出輪值次數較少的成員。</small><em>開啟公平輪值 →</em></button><button type="button" class="idea-card" data-preset="seat"><span class="idea-icon">▤</span><b>座位冒險</b><small>跳過停用座位，隨機安排入座。</small><em>開啟座位冒險 →</em></button><button type="button" class="idea-card" data-preset="bracket"><span class="idea-icon">♜</span><b>單淘汰擂台賽</b><small>產生單淘汰對戰表，逐輪選出勝者。</small><em>開啟單淘汰擂台賽 →</em></button><button type="button" class="idea-card" data-preset="ladder"><span class="idea-icon">╳</span><b>爬格子</b><small>一起畫橫線，鎖定格子後逐條揭曉。</small><em>開啟爬格子 →</em></button></div></section>
-        <footer>RandoPal <span>·</span> 讓隨機的事，變成開心的事。</footer>
+        <footer>RandoPal · 隨機拍檔 <span>·</span> 讓隨機的事，變成開心的事。</footer>
       </div>
     </main>
   </div>

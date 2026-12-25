@@ -385,5 +385,5 @@ export function translateStatic(){
     if(item.type==='text')item.node.nodeValue=item.original.replace(item.original.trim(),translated);
     else item.node.setAttribute(item.type,translated);
   }
-  document.title=uiText('RandoPal · 讓隨機變得有趣');
+  document.title='RandoPal · 隨機拍檔';
 }
