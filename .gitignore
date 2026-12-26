@@ -12,3 +12,6 @@ hosting/
 
 # Local planning documents are not needed for the public app repository.
 Initial Specs/
+
+# Current Chrome ZIP is generated locally and during Pages deployment.
+release/v0.80/chrome/RandoPal-chrome-v0.80.zip
